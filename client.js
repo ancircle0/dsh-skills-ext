@@ -315,6 +315,7 @@ window.__ModuleLoader__.load({
       "notice.linkedAll": "已链接 {done} 个技能（跳过 {skipped}，失败 {failed}）",
       "notice.unlinkedAll": "已取消链接 {done} 个技能（跳过 {skipped}，失败 {failed}）",
       "notice.refreshed": "已刷新",
+      "notice.refreshedCount": "已刷新 · {count} 个技能",
       "notice.browseUnavailable": "当前 DSH 版本不支持选择目录，请手动输入路径",
       "errors.path-empty": "请输入预设路径",
       "errors.path-not-absolute": "预设路径必须是绝对路径",
@@ -453,6 +454,7 @@ window.__ModuleLoader__.load({
       "notice.linkedAll": "Linked {done} (skipped {skipped}, failed {failed})",
       "notice.unlinkedAll": "Unlinked {done} (skipped {skipped}, failed {failed})",
       "notice.refreshed": "Refreshed",
+      "notice.refreshedCount": "Refreshed · {count} skills",
       "notice.browseUnavailable": "This DSH version cannot pick directories; type the path instead",
       "errors.path-empty": "Enter a preset path",
       "errors.path-not-absolute": "The preset path must be absolute",
@@ -1033,7 +1035,16 @@ window.__ModuleLoader__.load({
 
       const refresh = React.useCallback(
         (announce) => {
-          void run("refresh", () => remote.state(), announce === true ? t("notice.refreshed") : undefined);
+          // The count in the message makes it obvious the disk was re-read, instead of
+          // leaving "Refreshed" to say nothing about what it actually saw.
+          const okText =
+            announce === true
+              ? (snapshot) =>
+                  t("notice.refreshedCount", {
+                    count: snapshot && Array.isArray(snapshot.skills) ? snapshot.skills.length : 0,
+                  })
+              : undefined;
+          void run("refresh", () => remote.state(), okText);
         },
         [run, remote, t],
       );
@@ -1253,7 +1264,13 @@ window.__ModuleLoader__.load({
                 : null,
             ),
             h("div", { className: "ske-row-desc" }, skill.description || t("skills.noDescription")),
-            h("div", { className: "ske-row-sub" }, h(PathText, { value: skill.target || skill.dir })),
+            // The row explains where the skill lives right now: its own folder until it
+            // is linked, and the link target once it is, so the two never get confused.
+            h(
+              "div",
+              { className: "ske-row-sub" },
+              h(PathText, { value: linkState === "linked" ? skill.target || skill.dir : skill.dir || skill.target }),
+            ),
           ),
           h("div", { className: "ske-row-actions" }, action),
         );
