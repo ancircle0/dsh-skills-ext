@@ -45,13 +45,13 @@
     "version": 1,
     "servers": [
       {
-        "id": "mymcp",
-        "serverName": "mymcp",
+        "id": "example",
+        "serverName": "example",
         "transport": "stdio",
         "enabled": true,
         "command": "node",
-        "args": ["E:\\path\\to\\server\\dist\\index.js", "--iniPath", "C:\\path\\to\\config.ini"],
-        "cwd": "E:\\path\\to\\server",
+        "args": ["path/to/server/index.js"],
+        "cwd": "path/to/server",
         "env": { "TOKEN": "..." },
         "failOnStartupError": true
       },
@@ -84,7 +84,7 @@
 
 1. 侧边栏打开「**插件**」页；
 2. 点「**添加插件**」→「**安装第三方插件**」；
-3. 在「包名或地址」里填 `@ancircle0/dsh-skills-ext`（需要固定版本时填 `@ancircle0/dsh-skills-ext@0.5.1`），点「**安装**」。
+3. 在「包名或地址」里填 `@ancircle0/dsh-skills-ext`（需要固定版本时填 `@ancircle0/dsh-skills-ext@0.6.0`），点「**安装**」。
 
 安装后插件立即生效（安装即启用）。升级时在插件页卸载，再按上面步骤安装新版本。
 
@@ -92,7 +92,8 @@
 
 ## 兼容性
 
-- 需要目标 DSH 版本提供 `settings.section`、`sidebar.panellist`、`main`、`shell.overlay` 插槽与 `ctx.remote`（本插件在 `0.2.1-rc.3` 运行时 + `@deepseek-ai/dsh-mcp-client@0.2.1-rc.5` 上开发验证）。
+- 需要目标 DSH 版本提供 `settings.section`、`sidebar.panellist`、`main`、`shell.overlay` 插槽与 `ctx.remote`（当前验证运行时为 `0.3.0-rc.2`）。
+- 兼容性由 `engines.dsh` 声明：`^0.1.7-rc.0 || ^0.2.0-rc.1 || ^0.2.1-rc.0 || ^0.3.0-rc.2`。MCP 工具清单同时兼容 0.3 的 `ctx.tools.getAll()` 与 0.2 及更早的 `ctx.tools.schemas()`。
 - **宿主依赖以 `peerDependencies` 声明**，由 DSH 运行时提供，插件不自带副本：`@deepseek-ai/cordis`、`@deepseek-ai/dsh-typert-protocol`（Host 侧服务与 Remote 标记）、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-store`（客户端控件与状态）、`@deepseek-ai/dsh-mcp-client`（MCP 服务器桥，缺失时页面会提示不可用）。
 - 客户端拿不到某个网格件时（老宿主），相应位置退回等价的最小实现，不会抛错或白屏；设置导航图标是 best-effort DOM 增强，失败保留默认齿轮。
 
@@ -110,13 +111,14 @@
 | `test/core.test.mjs` | 核心逻辑测试（临时目录 + 真实链接创建/删除） |
 | `test/mcp.test.mjs` | MCP 列表测试（校验、导入三种形状、文件往返、坏文件容错） |
 | `test/i18n.test.mjs` | 文案守卫：中英键一致、Host 错误码必须本地化、字典外不得有中文字面量 |
+| `test/mcp-runtime.test.mjs` | MCP 运行时工具清单：0.3 `getAll()` / 0.2 `schemas()` / 缺失或抛错降级 |
 | `test/asar-peek.mjs` | 开发辅助：直接从 DSH 的 `app.asar` 里读取并检索文件 |
 
 ## 开发
 
 ```bash
 npm run check     # 语法检查（index / client / lib 各模块）
-npm test          # 三套测试：核心逻辑、MCP 列表、文案守卫
+npm test          # 测试：核心逻辑、MCP 列表、文案守卫、运行时、MCP 运行时工具清单
 npm run verify    # 两者都跑
 npm run pack:check
 ```
@@ -125,7 +127,7 @@ npm run pack:check
 
 ```powershell
 npm pack                        # 得到 ancircle0-dsh-skills-ext-x.y.z.tgz
-# plugin_manager: install_bundle target=E:\path\to\ancircle0-dsh-skills-ext-x.y.z.tgz
+# plugin_manager: install_bundle target=<tarball 路径>
 ```
 
 `link:` 会让加载器解析到源码目录，`peerDependencies` 在那里不可解析，会掩盖真实的安装问题；打包安装才会真正走 `node_modules`，与从 npm 安装一致。

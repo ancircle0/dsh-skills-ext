@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- **适配 DSH 0.3.0-rc.2**：
+  - `package.json` 新增 `engines.dsh`（`^0.1.7-rc.0 || ^0.2.0-rc.1 || ^0.2.1-rc.0 || ^0.3.0-rc.2`），4 个 DSH `peerDependencies` 范围补上 `^0.3.0-rc.2` —— 0.3 起 `engines.dsh` 单独决定兼容性；此前仅靠 peer 范围（上界 `<0.3.0`），升级后被 `incompatible-version` 拒绝加载。
+  - DSH 0.3 移除 `ctx.tools.schemas()`：MCP 服务器的工具清单改由 `ctx.tools.getAll()` 读取（返回工具定义的 `name` / `description`，前缀 `mcp__<serverName>__` 不变）；旧宿主回退 `schemas()`。
+  - 其余用到的宿主接口在 0.3 保持可用：`skills.invalidateCache()`、`skills/change`、`plugin-manager/changed`、`ctx.plugin(@deepseek-ai/dsh-mcp-client)`（0.3 的 `dsh-mcp-client` 改为命名导出命名空间插件、无 default export，`module.default ?? module` 已兼容）、cordis `FiberState` 枚举、`ctx.remote.$mount`、`uiWorkspace.pickDirectory()`、`layout.selectPanel()` 与 `settings.section` / `settings.section.icon` / `sidebar.panellist` / `main` / `shell.overlay` 插槽。
+  - 新增 `test/mcp-runtime.test.mjs`（0.3 `getAll()`、0.2 `schemas()`、两者都在时优先 `getAll()`、缺失/抛错降级为空）。
+
 ## 0.5.4
 
 - **技能行的路径改为按链接状态显示**：已链接时显示链接目标（`<dshHome>/skills/<技能名>`），未链接时显示技能自己所在的原始目录 —— 此前无论是否链接都显示链接目标，容易让人以为技能本体就在那里。
