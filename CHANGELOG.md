@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- **编辑 JSON 窗口支持折叠**：`mcpServers` 有多个服务器时以折叠列表显示（打开时全部折叠，每行显示服务器名与一行摘要）；点击行展开该条目的 JSON 文本并可直接编辑，修改合法时即时写回总文本。提供「全部折叠」「全部展开」与「纯文本」模式切换（纯文本即原整段 textarea，用于粘贴/新增整个配置）；条目 JSON 解析失败时显示错误并禁用保存。
+- **新增/编辑表单精简**：必填项（名称、传输方式、命令 / URL、参数）放在最上方并标 `*`；不常用的字段（工作目录、环境变量 / 请求头、备注、调用超时、启动失败即报错）收进可手动展开的「高级选项」，已填写时显示已填项数。新增和编辑均默认折叠为空白表单。
+
 ## 0.7.0
 
 - **`mcp.json` 改用常见客户端的 `mcpServers` 格式**：服务器名作为 key，不再有 `version` 外壳和 `servers` 数组，也不再写出 `id` / `serverName` / `transport`；stdio 条目直接是 `command` / `args` / `env` / `cwd`，远程条目是 `type: "http"` + `url` / `headers`，停用写 `disabled: true`。可直接与 Claude Desktop / Cursor / Claude Code / Cline 等客户端互相复制。

@@ -374,11 +374,18 @@ window.__ModuleLoader__.load({
       "mcp.field.note": "备注（可选）",
       "mcp.field.timeout": "调用超时（毫秒，可选）",
       "mcp.field.failOnStartup": "启动失败即视为错误",
+      "mcp.form.advanced": "高级选项",
+      "mcp.form.advancedFilled": "高级选项（已填写 {n} 项）",
       "mcp.save": "保存",
       "mcp.cancel": "取消",
       "mcp.json.title": "手动编辑 JSON",
         "mcp.json.hint": "使用通用 mcpServers 格式（服务器名作为 key；也兼容 servers 对象/数组与裸数组）；disabled: true 表示停用，transport 会按字段自动推断",
       "mcp.json.save": "保存 JSON",
+      "mcp.json.plain": "纯文本",
+      "mcp.json.fold": "折叠视图",
+      "mcp.json.collapseAll": "全部折叠",
+      "mcp.json.expandAll": "全部展开",
+      "mcp.json.invalidEntry": "该条目的 JSON 解析失败：{detail}",
       "mcp.unavailable": "宿主没有提供 MCP 客户端（@deepseek-ai/dsh-mcp-client），无法管理服务器。",
       "errors.config-init-failed": "无法初始化插件配置目录",
       "errors.add-failed": "添加预设路径失败",
@@ -513,11 +520,18 @@ window.__ModuleLoader__.load({
       "mcp.field.note": "Note (optional)",
       "mcp.field.timeout": "Call timeout in ms (optional)",
       "mcp.field.failOnStartup": "Treat a startup failure as an error",
+      "mcp.form.advanced": "Advanced options",
+      "mcp.form.advancedFilled": "Advanced options ({n} filled)",
       "mcp.save": "Save",
       "mcp.cancel": "Cancel",
       "mcp.json.title": "Edit JSON by hand",
         "mcp.json.hint": "Uses the common mcpServers format (server name as the key; also accepts a servers object/array or a bare array); disabled: true stops a server, and the transport is inferred from the fields",
       "mcp.json.save": "Save JSON",
+      "mcp.json.plain": "Plain text",
+      "mcp.json.fold": "Folded view",
+      "mcp.json.collapseAll": "Collapse all",
+      "mcp.json.expandAll": "Expand all",
+      "mcp.json.invalidEntry": "This entry's JSON is invalid: {detail}",
       "mcp.unavailable": "This host does not provide the MCP client (@deepseek-ai/dsh-mcp-client), so servers cannot be managed.",
       "errors.config-init-failed": "Could not create the plugin config directory",
       "errors.add-failed": "Could not add the preset path",
@@ -633,6 +647,19 @@ window.__ModuleLoader__.load({
 .ske-field-area{box-sizing:border-box;width:100%;min-height:64px;padding:6px 8px;border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.28));border-radius:8px;background-color:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-primary,inherit);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:18px;resize:vertical;}
 .ske-field-input:focus-visible,.ske-field-area:focus-visible{outline:none;border-color:var(--dsw-alias-brand-primary,#4a7dff);}
 .ske-mcp-json{min-height:220px;}
+.ske-advanced-toggle{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;padding:2px 0;border:none;background:none;color:var(--dsw-alias-label-secondary,inherit);font:inherit;font-size:12px;line-height:18px;cursor:pointer;}
+.ske-advanced-toggle:hover{color:var(--dsw-alias-label-primary,inherit);}
+.ske-advanced-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4a7dff);outline-offset:2px;border-radius:4px;}
+.ske-advanced-caret{display:inline-block;flex:none;width:12px;font-size:12px;line-height:1;color:var(--dsw-alias-label-secondary,inherit);}
+.ske-advanced-body{display:flex;flex-direction:column;gap:10px;}
+.ske-mcp-json-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.ske-mcp-json-list{display:flex;flex-direction:column;gap:4px;}
+.ske-mcp-json-item{border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.16));border-radius:8px;overflow:hidden;}
+.ske-mcp-json-item-head{display:flex;align-items:center;gap:6px;width:100%;padding:6px 8px;border:none;background:transparent;color:var(--dsw-alias-label-primary,inherit);font:inherit;font-size:12px;line-height:18px;text-align:left;cursor:pointer;}
+.ske-mcp-json-item-head:hover{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.08));}
+.ske-mcp-json-item-name{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.ske-mcp-json-item-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary,inherit);}
+.ske-mcp-json-entry{display:block;width:calc(100% - 16px);margin:0 8px 8px;min-height:120px;}
 .ske-pick-field{display:flex;align-items:flex-start;gap:6px;min-width:0;}
 .ske-pick-field > *:first-child{flex:1;min-width:0;}
 .ske-runtime-select{flex:none;max-width:170px;}
@@ -924,6 +951,11 @@ window.__ModuleLoader__.load({
       const [view, setView] = React.useState("skills");
       const [mcpForm, setMcpForm] = React.useState(null);
       const [mcpText, setMcpText] = React.useState(null);
+      // Folded-view state for the raw JSON editor: which server entries are
+      // collapsed, and per-entry drafts while one is being edited.
+      const [mcpFolded, setMcpFolded] = React.useState(() => new Set());
+      const [mcpEntryEdits, setMcpEntryEdits] = React.useState({});
+      const [mcpRawPlain, setMcpRawPlain] = React.useState(false);
       // Live elements of the pickable form fields, so a chosen path lands at the caret.
       const fieldRefs = React.useRef({});
       const [ownState, setOwnState] = React.useState(null);
@@ -1536,6 +1568,45 @@ window.__ModuleLoader__.load({
         });
       };
 
+      /** Parse the raw editor text into its `mcpServers` map (the foldable shape). */
+      const mcpRawServerMap = (text) => {
+        if (typeof text !== "string") return null;
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+            const map = parsed.mcpServers;
+            if (map !== null && typeof map === "object" && !Array.isArray(map)) return map;
+          }
+        } catch {
+          /* not valid JSON yet: the plain textarea stays available */
+        }
+        return null;
+      };
+
+      /** One-line summary shown for a collapsed entry in the raw JSON view. */
+      const mcpEntrySummary = (entry) => {
+        if (entry === null || typeof entry !== "object") return "";
+        const parts = [];
+        const kind =
+          typeof entry.type === "string"
+            ? entry.type
+            : typeof entry.transport === "string"
+              ? entry.transport
+              : entry.url !== undefined
+                ? "http"
+                : entry.command !== undefined
+                  ? "stdio"
+                  : "";
+        if (kind !== "") parts.push(kind);
+        if (typeof entry.url === "string" && entry.url !== "") parts.push(entry.url);
+        else if (typeof entry.command === "string" && entry.command !== "") {
+          const args = Array.isArray(entry.args) ? entry.args : [];
+          parts.push([entry.command, ...args].join(" "));
+        }
+        if (entry.disabled === true || entry.enabled === false) parts.push(t("mcp.phase.stopped"));
+        return parts.join(" · ");
+      };
+
       const openMcpRaw = () => {
         if (remote === null || remote === undefined) return;
         setPending("mcpRawLoad");
@@ -1543,7 +1614,13 @@ window.__ModuleLoader__.load({
           try {
             const value = readAnswer(await remote.mcpRaw());
             if (!alive.current) return;
-            setMcpText(typeof value.text === "string" ? value.text : "");
+            const text = typeof value.text === "string" ? value.text : "";
+            setMcpText(text);
+            setMcpEntryEdits({});
+            const map = mcpRawServerMap(text);
+            // Enter folded with every server collapsed: that is the compact view.
+            setMcpFolded(new Set(map === null ? [] : Object.keys(map)));
+            setMcpRawPlain(map === null || Object.keys(map).length === 0);
           } catch (error) {
             if (!alive.current) return;
             setNotice({ kind: "error", text: describeFailure(error) });
@@ -1686,6 +1763,16 @@ window.__ModuleLoader__.load({
               },
               transportOptions.map((option) => h("option", { key: option.value, value: option.value }, option.label)),
             );
+        const advancedOpen = mcpForm.advancedOpen === true;
+        const advancedFilled =
+          (draft.transport === "stdio"
+            ? (draft.cwd.trim() !== "" ? 1 : 0) + (draft.envText.trim() !== "" ? 1 : 0)
+            : draft.headersText.trim() !== ""
+              ? 1
+              : 0) +
+          (draft.note.trim() !== "" ? 1 : 0) +
+          (draft.timeoutMs.trim() !== "" ? 1 : 0) +
+          (draft.failOnStartupError === true ? 1 : 0);
         return h(
           "div",
           { className: "ske-mcp-card" },
@@ -1702,7 +1789,7 @@ window.__ModuleLoader__.load({
           h(
             "div",
             { className: "ske-fields" },
-            mcpField(t("mcp.field.name"), mcpTextInput(draft, update, "serverName", "github")),
+            mcpField(t("mcp.field.name") + " *", mcpTextInput(draft, update, "serverName", "github")),
             mcpField(t("mcp.field.transport"), transport),
           ),
           // Command: preset select first, then the value, then the folder picker. A
@@ -1711,7 +1798,7 @@ window.__ModuleLoader__.load({
             ? h(
                 "div",
                 { className: "ske-field" },
-                h("span", { className: "ske-field-label" }, t("mcp.field.command")),
+                h("span", { className: "ske-field-label" }, t("mcp.field.command") + " *"),
                 h(
                   "div",
                   { className: "ske-command-field" },
@@ -1740,36 +1827,53 @@ window.__ModuleLoader__.load({
               )
             : null,
           draft.transport === "stdio"
-            ? mcpFieldRow(t("mcp.field.cwd"), mcpTextInput(draft, update, "cwd", ""), "cwd")
-            : null,
-          draft.transport === "stdio"
             ? mcpFieldRow(
                 t("mcp.field.args"),
                 mcpArea(draft, update, "argsText", "-y\n@modelcontextprotocol/server-github"),
                 "argsText",
               )
-            : null,
-          draft.transport === "stdio"
-            ? mcpFieldRow(t("mcp.field.env"), mcpArea(draft, update, "envText", "GITHUB_TOKEN=..."))
-            : null,
-          draft.transport === "stdio"
-            ? null
-            : mcpFieldRow(t("mcp.field.url"), mcpTextInput(draft, update, "url", "https://example.com/mcp")),
-          draft.transport === "stdio"
-            ? null
-            : mcpFieldRow(t("mcp.field.headers"), mcpArea(draft, update, "headersText", "Authorization=Bearer ...")),
+            : mcpFieldRow(t("mcp.field.url") + " *", mcpTextInput(draft, update, "url", "https://example.com/mcp")),
           h(
-            "div",
-            { className: "ske-fields" },
-            mcpField(t("mcp.field.note"), mcpTextInput(draft, update, "note", "")),
-            mcpField(t("mcp.field.timeout"), mcpTextInput(draft, update, "timeoutMs", "60000")),
+            "button",
+            {
+              type: "button",
+              className: "ske-advanced-toggle",
+              "aria-expanded": advancedOpen,
+              onClick: () => setMcpForm({ ...mcpForm, advancedOpen: !advancedOpen }),
+            },
+            h("span", { className: "ske-advanced-caret", "aria-hidden": true }, advancedOpen ? "▾" : "▸"),
+            h(
+              "span",
+              null,
+              advancedFilled > 0
+                ? t("mcp.form.advancedFilled", { n: advancedFilled })
+                : t("mcp.form.advanced"),
+            ),
           ),
-          h(
-            "label",
-            { className: "ske-field-inline" },
-            mcpSwitch(draft.failOnStartupError, (next) => update({ failOnStartupError: next }), t("mcp.field.failOnStartup")),
-            h("span", { className: "ske-field-label" }, t("mcp.field.failOnStartup")),
-          ),
+          advancedOpen
+            ? h(
+                "div",
+                { className: "ske-advanced-body" },
+                draft.transport === "stdio"
+                  ? mcpFieldRow(t("mcp.field.cwd"), mcpTextInput(draft, update, "cwd", ""), "cwd")
+                  : null,
+                draft.transport === "stdio"
+                  ? mcpFieldRow(t("mcp.field.env"), mcpArea(draft, update, "envText", "GITHUB_TOKEN=..."))
+                  : mcpFieldRow(t("mcp.field.headers"), mcpArea(draft, update, "headersText", "Authorization=Bearer ...")),
+                h(
+                  "div",
+                  { className: "ske-fields" },
+                  mcpField(t("mcp.field.note"), mcpTextInput(draft, update, "note", "")),
+                  mcpField(t("mcp.field.timeout"), mcpTextInput(draft, update, "timeoutMs", "60000")),
+                ),
+                h(
+                  "label",
+                  { className: "ske-field-inline" },
+                  mcpSwitch(draft.failOnStartupError, (next) => update({ failOnStartupError: next }), t("mcp.field.failOnStartup")),
+                  h("span", { className: "ske-field-label" }, t("mcp.field.failOnStartup")),
+                ),
+              )
+            : null,
         );
       };
 
@@ -1782,8 +1886,63 @@ window.__ModuleLoader__.load({
           h(ActionButton, { variant: "outline", onClick: () => setMcpForm(null) }, t("mcp.cancel")),
         );
 
-      const mcpRawCard = () =>
-        h(
+      const mcpRawCard = () => {
+        const serverMap = mcpRawServerMap(mcpText);
+        const names = serverMap === null ? [] : Object.keys(serverMap);
+        const foldable = serverMap !== null && names.length > 0 && !mcpRawPlain;
+        const invalidEdits = names
+          .filter((name) => Object.prototype.hasOwnProperty.call(mcpEntryEdits, name))
+          .map((name) => {
+            try {
+              JSON.parse(mcpEntryEdits[name]);
+              return null;
+            } catch (error) {
+              return `${name}: ${error instanceof Error ? error.message : String(error)}`;
+            }
+          })
+          .filter((value) => value !== null);
+        const collapseAll = () => {
+          setMcpFolded(new Set(names));
+          setMcpEntryEdits({});
+        };
+        const expandAll = () => setMcpFolded(new Set());
+        const toggleFold = (name) => {
+          const next = new Set(mcpFolded);
+          if (next.has(name)) next.delete(name);
+          else {
+            next.add(name);
+            if (Object.prototype.hasOwnProperty.call(mcpEntryEdits, name)) {
+              const remaining = { ...mcpEntryEdits };
+              delete remaining[name];
+              setMcpEntryEdits(remaining);
+            }
+          }
+          setMcpFolded(next);
+        };
+        /** Edit one entry's JSON text; a valid edit is folded back into `mcpText`. */
+        const changeEntry = (name, text) => {
+          setMcpEntryEdits({ ...mcpEntryEdits, [name]: text });
+          try {
+            const entry = JSON.parse(text);
+            const doc = JSON.parse(mcpText ?? "");
+            if (doc !== null && typeof doc === "object" && doc.mcpServers !== null && typeof doc.mcpServers === "object") {
+              setMcpText(`${JSON.stringify({ ...doc, mcpServers: { ...doc.mcpServers, [name]: entry } }, null, 2)}\n`);
+            }
+          } catch {
+            /* the draft stays visible and Save is disabled until it parses */
+          }
+        };
+        const togglePlain = () => {
+          if (!mcpRawPlain) {
+            setMcpRawPlain(true);
+            return;
+          }
+          const map = mcpRawServerMap(mcpText);
+          setMcpFolded(new Set(map === null ? [] : Object.keys(map)));
+          setMcpEntryEdits({});
+          setMcpRawPlain(false);
+        };
+        return h(
           "div",
           { className: "ske-mcp-card" },
           h(
@@ -1802,21 +1961,85 @@ window.__ModuleLoader__.load({
               { className: "ske-mcp-actions" },
               h(
                 ActionButton,
-                { variant: "primary", disabled: pending === "mcpRawSave", onClick: saveMcpRaw },
+                { variant: "primary", disabled: pending === "mcpRawSave" || invalidEdits.length > 0, onClick: saveMcpRaw },
                 t("mcp.json.save"),
               ),
               h(ActionButton, { variant: "outline", onClick: () => setMcpText(null) }, t("mcp.cancel")),
             ),
           ),
           h("div", { className: "ske-mcp-hint" }, t("mcp.json.hint")),
-          h("textarea", {
-            className: "ske-field-area ske-mcp-json",
-            rows: 14,
-            spellCheck: false,
-            value: mcpText ?? "",
-            onChange: (event) => setMcpText(event.target.value),
-          }),
+          serverMap === null || names.length === 0
+            ? null
+            : h(
+                "div",
+                { className: "ske-mcp-json-tools" },
+                h(
+                  ActionButton,
+                  { variant: "ghost", size: "sm", onClick: togglePlain },
+                  mcpRawPlain ? t("mcp.json.fold") : t("mcp.json.plain"),
+                ),
+                foldable
+                  ? h(ActionButton, { variant: "ghost", size: "sm", onClick: collapseAll }, t("mcp.json.collapseAll"))
+                  : null,
+                foldable
+                  ? h(ActionButton, { variant: "ghost", size: "sm", onClick: expandAll }, t("mcp.json.expandAll"))
+                  : null,
+              ),
+          invalidEdits.length > 0
+            ? h("div", { className: "ske-mcp-error" }, t("mcp.json.invalidEntry", { detail: invalidEdits[0] }))
+            : null,
+          foldable
+            ? h(
+                "div",
+                { className: "ske-mcp-json-list" },
+                names.map((name) => {
+                  const expanded = !mcpFolded.has(name);
+                  const entry = serverMap[name];
+                  const draft = Object.prototype.hasOwnProperty.call(mcpEntryEdits, name)
+                    ? mcpEntryEdits[name]
+                    : JSON.stringify(entry, null, 2);
+                  const summary = mcpEntrySummary(entry);
+                  return h(
+                    "div",
+                    { className: "ske-mcp-json-item", key: name },
+                    h(
+                      "button",
+                      {
+                        type: "button",
+                        className: "ske-mcp-json-item-head",
+                        "aria-expanded": expanded,
+                        onClick: () => toggleFold(name),
+                      },
+                      h("span", { className: "ske-advanced-caret", "aria-hidden": true }, expanded ? "▾" : "▸"),
+                      h("span", { className: "ske-mcp-json-item-name" }, name),
+                      summary === ""
+                        ? null
+                        : h("span", { className: "ske-mcp-json-item-summary", title: summary }, summary),
+                    ),
+                    expanded
+                      ? h("textarea", {
+                          className: "ske-field-area ske-mcp-json ske-mcp-json-entry",
+                          rows: 10,
+                          spellCheck: false,
+                          value: draft,
+                          onChange: (event) => changeEntry(name, event.target.value),
+                        })
+                      : null,
+                  );
+                }),
+              )
+            : h("textarea", {
+                className: "ske-field-area ske-mcp-json",
+                rows: 14,
+                spellCheck: false,
+                value: mcpText ?? "",
+                onChange: (event) => {
+                  setMcpText(event.target.value);
+                  setMcpEntryEdits({});
+                },
+              }),
         );
+      };
 
       const mcpRow = (server) => {
         const key = `mcp:${server.id}`;
@@ -1850,7 +2073,7 @@ window.__ModuleLoader__.load({
                 variant: "outline",
                 onClick: (event) => {
                   stopEvent(event);
-                  setMcpForm({ mode: "edit", id: server.id, draft: draftOf(server) });
+                  setMcpForm({ mode: "edit", id: server.id, draft: draftOf(server), advancedOpen: false });
                   setMcpText(null);
                 },
               },
@@ -1962,7 +2185,7 @@ window.__ModuleLoader__.load({
                 disabled: pending === "mcpCreate",
                 onClick: () => {
                   setMcpText(null);
-                  setMcpForm({ mode: "create", draft: emptyDraft() });
+                  setMcpForm({ mode: "create", draft: emptyDraft(), advancedOpen: false });
                 },
               },
               t("mcp.add"),
