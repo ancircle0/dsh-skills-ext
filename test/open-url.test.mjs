@@ -26,10 +26,12 @@ check("non-string is rejected", !isHttpUrl(null));
 
 const win = openCommand("https://example.com/a?b=1", "win32");
 check(
-  "Windows uses rundll32 FileProtocolHandler with the URL as one argument",
-  win.command === "rundll32.exe" &&
-    win.args[0] === "url.dll,FileProtocolHandler" &&
-    win.args[1] === "https://example.com/a?b=1",
+  "Windows uses cmd start with an empty title and a quoted URL",
+  win.command.toLowerCase().endsWith("cmd.exe") &&
+    win.args[0] === "/d" &&
+    win.args[1] === "/c" &&
+    win.args[2] === 'start "" "https://example.com/a?b=1"' &&
+    win.windowsVerbatimArguments === true,
 );
 check("macOS uses open", openCommand("https://example.com", "darwin").command === "open");
 check("Linux uses xdg-open", openCommand("https://example.com", "linux").command === "xdg-open");

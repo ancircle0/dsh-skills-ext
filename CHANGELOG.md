@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.5
+
+- Windows 外部浏览器改用 cmd 文档化的内建命令 `cmd.exe /d /c start "" "<url>"`（空标题 + 带引号的 URL，`windowsVerbatimArguments` 防止 Node 二次转义）；不再依赖 `rundll32 url.dll,FileProtocolHandler`。实测带 `%E4%B8%AD`、`&`、`%20` 的 URL 能原样打开，且不产生新的资源管理器窗口。macOS `open` / Linux `xdg-open` 不变。
+
 ## 0.9.4
 
 - `skills_ext_mcp` 的 `authorize` 现在拿到 `authorizationUrl` 后**直接调用浏览器命令打开它**（`open` 参数默认 `true`；`open: false` 仅返回 URL）。模型只需在调用前用 `ask_user_question` 让用户确认；不再需要 `authorize` → 再 `open_authorization` 两次调用。
