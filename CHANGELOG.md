@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.12
+
+- 删除按钮的实心红底改用 `#ffffff !important` 白字（不再用主题的 `label-primary-foreground` 变量，该变量在当前主题下是深色导致黑字）；`更多` 菜单里的红色删除项同样固定白字。
+
 ## 0.9.11
 
 - 删除 MCP 服务器前弹确认对话框（标题带 serverName，说明会移除 mcp.json 条目、注销工具并关闭连接；取消自动聚焦，Esc / 点遮罩也可取消）。

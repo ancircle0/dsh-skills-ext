@@ -652,7 +652,7 @@ window.__ModuleLoader__.load({
 .ske-btn-primary{border-color:transparent;background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4a7dff));color:var(--dsw-alias-label-primary-foreground,#fff);}
 .ske-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary,#4a7dff));}
 .ske-btn-danger:hover:not(:disabled){border-color:var(--dsw-alias-state-error-primary,#d94a4a);color:var(--dsw-alias-state-error-primary,#d94a4a);}
-.ske-btn-danger-solid{border-color:transparent;background:var(--dsw-alias-state-error-primary,#d94a4a);color:var(--dsw-alias-label-primary-foreground,#ffffff);}
+.ske-btn-danger-solid{border-color:transparent;background:var(--dsw-alias-state-error-primary,#d94a4a);color:#ffffff !important;}
 .ske-btn-danger-solid:hover:not(:disabled){background:var(--dsw-alias-state-error-primary,#d94a4a);filter:brightness(.92);}
 .ske-list{display:flex;flex-direction:column;gap:2px;}
 .ske-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.16));}
@@ -681,7 +681,7 @@ window.__ModuleLoader__.load({
 .ske-more-item:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.1));}
 .ske-more-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4a7dff);outline-offset:-2px;}
 .ske-more-item:disabled{opacity:.55;cursor:default;}
-.ske-more-item-danger{color:#ffffff;background:var(--dsw-alias-state-error-primary,#d94a4a);}
+.ske-more-item-danger{color:#ffffff !important;background:var(--dsw-alias-state-error-primary,#d94a4a);}
 .ske-more-item-danger:hover:not(:disabled){background:var(--dsw-alias-state-error-primary,#d94a4a);filter:brightness(.92);}
 .ske-modal-overlay{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.38);}
 .ske-modal{box-sizing:border-box;width:min(380px,calc(100vw - 32px));padding:16px;border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.28));border-radius:12px;background:var(--dsw-alias-bg-overlay,var(--dsw-alias-bg-layer-2,#ffffff));color:var(--dsw-alias-label-primary,inherit);box-shadow:0 16px 48px rgba(0,0,0,.28);}
