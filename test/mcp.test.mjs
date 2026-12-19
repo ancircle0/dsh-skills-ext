@@ -165,6 +165,63 @@ check(
 const cline = parseImportText(JSON.stringify({ mcpServers: { a: { command: "node", disabled: false } } }));
 check("disabled: false keeps enabled", cline.ok === true && cline.value.servers[0].enabled === true, cline);
 
+// --- OAuth streamable-http entries -----------------------------------------
+const oauth = normalizeServer({
+  serverName: "cf",
+  url: "https://mcp.example/mcp",
+  oauth: true,
+});
+check(
+  "oauth: true fills the default credentialKey",
+  oauth.ok === true && oauth.value.oauth?.credentialKey === "mcp-client/cf",
+  oauth,
+);
+check(
+  "oauth reaches the client config",
+  oauth.ok === true && buildClientConfig(oauth.value).oauth?.credentialKey === "mcp-client/cf",
+);
+check(
+  "oauth object keeps clientId and scope",
+  normalizeServer({
+    serverName: "cf",
+    url: "https://mcp.example/mcp",
+    oauth: { credentialKey: "mcp-client/cf-custom", clientId: "abc", scope: "read write" },
+  }).value?.oauth?.clientId === "abc",
+);
+check(
+  "oauth with an Authorization header is rejected",
+  normalizeServer({
+    serverName: "cf",
+    url: "https://mcp.example/mcp",
+    headers: { authorization: "Bearer x" },
+    oauth: true,
+  }).ok === false,
+);
+check(
+  "oauth on stdio is rejected",
+  normalizeServer({ serverName: "x", command: "node", oauth: true }).ok === false,
+);
+check(
+  "oauth credentialKey must start with mcp-client/",
+  normalizeServer({ serverName: "cf", url: "https://x.example/mcp", oauth: { credentialKey: "bad/key" } }).ok === false,
+);
+const oauthDoc = oauth.ok ? toMcpDocument([oauth.value]) : { mcpServers: {} };
+check(
+  "writes oauth into mcpServers entries",
+  oauthDoc.mcpServers.cf?.oauth?.credentialKey === "mcp-client/cf",
+  oauthDoc,
+);
+const oauthImport = parseImportText(
+  JSON.stringify({
+    mcpServers: { cf: { url: "https://mcp.example/mcp", oauth: { credentialKey: "mcp-client/cf" } } },
+  }),
+);
+check(
+  "standard mcpServers import accepts oauth",
+  oauthImport.ok === true && oauthImport.value.servers[0].oauth?.credentialKey === "mcp-client/cf",
+  oauthImport,
+);
+
 const doc = standard.ok ? toMcpDocument(standard.value.servers) : { mcpServers: {} };
 check(
   "writes mcpServers map keyed by serverName",

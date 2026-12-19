@@ -1,6 +1,6 @@
 {
   "name": "@ancircle0/dsh-skills-ext",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "DSH Harness plugin: keep preset skill directories and link their skills into the user skill root (directory junction on Windows, symlink elsewhere).",
   "type": "module",
   "main": "index.js",
@@ -47,7 +47,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check lib/core.js && node --check lib/mcp.js && node --check lib/mcp-runtime.js && node --check lib/runtimes.js && node --check lib/service.js",
+    "check": "node --check index.js && node --check client.js && node --check lib/core.js && node --check lib/mcp.js && node --check lib/mcp-runtime.js && node --check lib/runtimes.js && node --check lib/service.js && node --check lib/agent.js",
     "test": "node test/core.test.mjs && node test/mcp.test.mjs && node test/i18n.test.mjs && node test/runtime.test.mjs && node test/mcp-runtime.test.mjs",
     "verify": "npm run check && npm test",
     "pack:check": "npm pack --dry-run"
@@ -57,11 +57,13 @@
     "@deepseek-ai/dsh-client-store": "^0.1.7-rc.0 || ^0.2.0-rc.1 || ^0.2.1-rc.0 || ^0.3.0-rc.2",
     "@deepseek-ai/dsh-client-ui-primitives": "^0.1.7-rc.0 || ^0.2.0-rc.1 || ^0.2.1-rc.0 || ^0.3.0-rc.2",
     "@deepseek-ai/dsh-mcp-client": "^0.1.7-rc.0 || ^0.2.0-rc.1 || ^0.2.1-rc.0 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-mcp-manager": "^0.3.0-rc.4",
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.4",
     "@deepseek-ai/dsh-typert-protocol": "^0.1.7-rc.0 || ^0.2.0-rc.1 || ^0.2.1-rc.0 || ^0.3.0-rc.2"
   },
   "engines": {
     "node": ">=20",
-    "dsh": "^0.1.7-rc.0 || ^0.2.0-rc.1 || ^0.2.1-rc.0 || ^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.4"
   },
   "dsh": {
     "bundle": {

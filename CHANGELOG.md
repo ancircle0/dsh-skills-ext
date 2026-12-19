@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- **MCP 并入 DSH 官方 MCP 管理器**：`lib/mcp-runtime.js` 不再自己 `ctx.plugin('@deepseek-ai/dsh-mcp-client')` 挂载，而是把 `mcp.json` 里每个启用的服务器通过 `ctx.mcpManager.register(name, entry)` 注册进 `dsh-mcp-manager`（与 profile 配置行合并、由管理器托管实例与状态）。`mcp.json` 仍是唯一配置来源；改动/启停/删除后按差异重新注册；禁用时不注册。状态改从 `mcpManager.list()` 读取（connected→运行中，waiting-authorization→需要授权等）。
+- **OAuth 支持**：`mcpServers` 条目支持 `oauth: true`（默认 `credentialKey: "mcp-client/<name>"`）或 `oauth: { credentialKey, clientId, scope, requestTimeoutMs, authorizationTimeoutMs }`；透传给管理器，插件页新增「连接 / 重新授权 / 退出登录」按钮（走管理器 `startAuthorization` / `signOut`）与「需要授权」状态。与 `Authorization` 请求头同时配置会被拒绝。表单的「高级选项」里 HTTP 传输新增 OAuth 开关与凭证键输入；JSON 编辑器同样可写。
+- **把插件能力暴露给模型**：新增 `skills_ext_mcp` 工具（list/add/remove/set_enabled/restart/authorize/sign_out/wait/ensure）、`skills_ext_skills` 工具（list/add_preset/remove_preset/link/unlink/link_preset/unlink_preset/set_scan_depth/refresh），以及运行时 skill `skills-ext`（说明何时与如何用这两个工具安装/配置 MCP、处理 OAuth 授权、按需 `ensure` 启动关联 MCP 并调用其 `mcp__<name>__*` 工具）。
+- `engines.dsh` 收紧为 `^0.3.0-rc.4`（依赖 `ctx.mcpManager` 与 `@deepseek-ai/dsh-tools`）。
+
 ## 0.8.0
 
 - **编辑 JSON 窗口支持折叠**：`mcpServers` 有多个服务器时以折叠列表显示（打开时全部折叠，每行只显示 `serverName`，不显示摘要）；点击行展开该条目的 JSON 文本并可直接编辑，修改合法时即时写回总文本。提供「全部折叠」「全部展开」与「纯文本」模式切换（纯文本即原整段 textarea，用于粘贴/新增整个配置）；条目 JSON 解析失败时显示错误并禁用保存。编辑 JSON 卡片的格式说明提示文字已移除。

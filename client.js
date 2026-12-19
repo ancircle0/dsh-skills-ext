@@ -251,6 +251,24 @@ window.__ModuleLoader__.load({
           result: strictClientCodec(`${PACKAGE}#SkillsExtMcpResult`),
         },
         {
+          id: `${PACKAGE}#skillsExt/mcpAuthorize`,
+          service: "skillsExt",
+          namespace: "skillsExt",
+          method: "mcpAuthorize",
+          invocation: { kind: "direct" },
+          parameters: [requestCodec(`${PACKAGE}#SkillsExtIdRequest`)],
+          result: strictClientCodec(`${PACKAGE}#SkillsExtMcpOAuthResult`),
+        },
+        {
+          id: `${PACKAGE}#skillsExt/mcpSignOut`,
+          service: "skillsExt",
+          namespace: "skillsExt",
+          method: "mcpSignOut",
+          invocation: { kind: "direct" },
+          parameters: [requestCodec(`${PACKAGE}#SkillsExtIdRequest`)],
+          result: strictClientCodec(`${PACKAGE}#SkillsExtMcpResult`),
+        },
+        {
           id: `${PACKAGE}#skillsExt/mcpRaw`,
           service: "skillsExt",
           namespace: "skillsExt",
@@ -357,6 +375,13 @@ window.__ModuleLoader__.load({
       "mcp.phase.active": "运行中",
       "mcp.phase.stopped": "已停用",
       "mcp.phase.failed": "失败",
+      "mcp.phase.auth": "需要授权",
+      "mcp.oauth.required": "需要 OAuth 授权：点「连接」并在浏览器中完成授权",
+      "mcp.oauth.connect": "连接",
+      "mcp.oauth.reauthorize": "重新授权",
+      "mcp.oauth.signOut": "退出登录",
+      "mcp.oauth.started": "已打开浏览器授权页面，请在浏览器中完成授权后点「刷新」",
+      "mcp.oauth.signedOut": "已退出登录",
       "mcp.form.create": "新增 MCP 服务器",
       "mcp.form.edit": "编辑 {name}",
       "mcp.field.name": "serverName（决定工具名前缀）",
@@ -374,6 +399,8 @@ window.__ModuleLoader__.load({
       "mcp.field.note": "备注（可选）",
       "mcp.field.timeout": "调用超时（毫秒，可选）",
       "mcp.field.failOnStartup": "启动失败即视为错误",
+      "mcp.field.oauth": "使用 OAuth 授权（在浏览器中连接）",
+      "mcp.field.oauthKey": "OAuth 凭证键（留空使用 mcp-client/<名称>）",
       "mcp.form.advanced": "高级选项",
       "mcp.form.advancedFilled": "高级选项（已填写 {n} 项）",
       "mcp.save": "保存",
@@ -399,6 +426,9 @@ window.__ModuleLoader__.load({
       "errors.mcp-invalid-env": "env 必须是字符串键值",
       "errors.mcp-invalid-url": "streamable-http 传输必须填写 http(s) URL",
       "errors.mcp-invalid-headers": "headers 必须是字符串键值",
+      "errors.mcp-invalid-oauth": "OAuth 配置不合法（oauth 必须是对象或 true；credentialKey 以 mcp-client/ 开头；不能与 Authorization 请求头同时使用）",
+      "errors.mcp-authorize-failed": "开始 OAuth 授权失败",
+      "errors.mcp-signout-failed": "退出登录失败",
       "errors.mcp-invalid-timeout": "调用超时必须是正数",
       "errors.mcp-invalid-instructions": "maxInstructionBytes 必须是正整数",
       "errors.mcp-invalid-reconnect": "重连参数必须是正数",
@@ -502,6 +532,13 @@ window.__ModuleLoader__.load({
       "mcp.phase.active": "Running",
       "mcp.phase.stopped": "Stopped",
       "mcp.phase.failed": "Failed",
+      "mcp.phase.auth": "Authorization needed",
+      "mcp.oauth.required": "OAuth authorization required: click Connect and finish signing in in the browser",
+      "mcp.oauth.connect": "Connect",
+      "mcp.oauth.reauthorize": "Reauthorize",
+      "mcp.oauth.signOut": "Sign out",
+      "mcp.oauth.started": "Authorization page opened — finish it in the browser, then click Refresh",
+      "mcp.oauth.signedOut": "Signed out",
       "mcp.form.create": "Add an MCP server",
       "mcp.form.edit": "Edit {name}",
       "mcp.field.name": "serverName (the tool-name prefix)",
@@ -519,6 +556,8 @@ window.__ModuleLoader__.load({
       "mcp.field.note": "Note (optional)",
       "mcp.field.timeout": "Call timeout in ms (optional)",
       "mcp.field.failOnStartup": "Treat a startup failure as an error",
+      "mcp.field.oauth": "Use OAuth (authorize in the browser)",
+      "mcp.field.oauthKey": "OAuth credential key (blank uses mcp-client/<name>)",
       "mcp.form.advanced": "Advanced options",
       "mcp.form.advancedFilled": "Advanced options ({n} filled)",
       "mcp.save": "Save",
@@ -544,6 +583,9 @@ window.__ModuleLoader__.load({
       "errors.mcp-invalid-env": "env must be a string map",
       "errors.mcp-invalid-url": "streamable-http transport requires an http(s) URL",
       "errors.mcp-invalid-headers": "headers must be a string map",
+      "errors.mcp-invalid-oauth": "Invalid OAuth setting (oauth must be an object or true; credentialKey must start with mcp-client/; it cannot be combined with an Authorization header)",
+      "errors.mcp-authorize-failed": "Could not start OAuth authorization",
+      "errors.mcp-signout-failed": "Could not sign out",
       "errors.mcp-invalid-timeout": "The call timeout must be a positive number",
       "errors.mcp-invalid-instructions": "maxInstructionBytes must be a positive integer",
       "errors.mcp-invalid-reconnect": "Reconnect values must be positive numbers",
@@ -1432,6 +1474,41 @@ window.__ModuleLoader__.load({
           t("mcp.removed", { name: server.serverName }),
         );
 
+      const authorizeMcp = (server) => {
+        if (remote === null || remote === undefined) {
+          setNotice({ kind: "error", text: t("errors.state-failed") });
+          return;
+        }
+        setPending(`mcpAuthorize:${server.id}`);
+        void (async () => {
+          try {
+            const attempt = readAnswer(await remote.mcpAuthorize({ id: server.id }));
+            if (!alive.current) return;
+            if (attempt && typeof attempt.authorizationUrl === "string" && attempt.authorizationUrl !== "") {
+              try {
+                window.open(attempt.authorizationUrl, "_blank", "noopener");
+              } catch {
+                /* the message still tells the user to finish in the browser */
+              }
+            }
+            setNotice({ kind: "ok", text: t("mcp.oauth.started") });
+            refreshMcpSilently();
+          } catch (error) {
+            if (!alive.current) return;
+            setNotice({ kind: "error", text: describeFailure(error) });
+          } finally {
+            if (alive.current) setPending(null);
+          }
+        })();
+      };
+
+      const signOutMcp = (server) =>
+        mcpCall(
+          `mcpSignOut:${server.id}`,
+          () => remote.mcpSignOut({ id: server.id }),
+          t("mcp.oauth.signedOut"),
+        );
+
       /** Open the host folder picker for one field and insert the chosen path. */
       const openDirectoryPicker = (field) => {
         const chooser = uiWorkspace;
@@ -1500,6 +1577,8 @@ window.__ModuleLoader__.load({
         cwd: server.cwd ?? "",
         url: server.url ?? "",
         headersText: Object.entries(server.headers ?? {}).map(([key, value]) => `${key}=${value}`).join("\n"),
+        oauth: server.oauth !== undefined,
+        oauthKey: server.oauth?.credentialKey ?? "",
         note: server.note ?? "",
         timeoutMs: server.toolCallTimeoutMs === undefined ? "" : String(server.toolCallTimeoutMs),
         failOnStartupError: server.failOnStartupError === true,
@@ -1515,6 +1594,8 @@ window.__ModuleLoader__.load({
         cwd: "",
         url: "",
         headersText: "",
+        oauth: false,
+        oauthKey: "",
         note: "",
         timeoutMs: "",
         failOnStartupError: false,
@@ -1540,6 +1621,13 @@ window.__ModuleLoader__.load({
           server.url = draft.url.trim();
           const headers = pairsOf(draft.headersText);
           if (Object.keys(headers).length > 0) server.headers = headers;
+          if (draft.oauth === true) {
+            const oauth = {};
+            if (typeof draft.oauthKey === "string" && draft.oauthKey.trim() !== "") {
+              oauth.credentialKey = draft.oauthKey.trim();
+            }
+            server.oauth = oauth;
+          }
         }
         if (draft.note.trim() !== "") server.note = draft.note.trim();
         const timeout = Number(draft.timeoutMs);
@@ -1743,6 +1831,7 @@ window.__ModuleLoader__.load({
             : draft.headersText.trim() !== ""
               ? 1
               : 0) +
+          (draft.transport !== "stdio" && draft.oauth === true ? 1 : 0) +
           (draft.note.trim() !== "" ? 1 : 0) +
           (draft.timeoutMs.trim() !== "" ? 1 : 0) +
           (draft.failOnStartupError === true ? 1 : 0);
@@ -1833,6 +1922,20 @@ window.__ModuleLoader__.load({
                 draft.transport === "stdio"
                   ? mcpFieldRow(t("mcp.field.env"), mcpArea(draft, update, "envText", "GITHUB_TOKEN=..."))
                   : mcpFieldRow(t("mcp.field.headers"), mcpArea(draft, update, "headersText", "Authorization=Bearer ...")),
+                draft.transport === "stdio"
+                  ? null
+                  : h(
+                      "label",
+                      { className: "ske-field-inline" },
+                      mcpSwitch(draft.oauth === true, (next) => update({ oauth: next }), t("mcp.field.oauth")),
+                      h("span", { className: "ske-field-label" }, t("mcp.field.oauth")),
+                    ),
+                draft.transport !== "stdio" && draft.oauth === true
+                  ? mcpField(
+                      t("mcp.field.oauthKey"),
+                      mcpTextInput(draft, update, "oauthKey", `mcp-client/${String(draft.serverName || "").trim() || "<name>"}`),
+                    )
+                  : null,
                 h(
                   "div",
                   { className: "ske-fields" },
@@ -2017,6 +2120,8 @@ window.__ModuleLoader__.load({
             ? "success"
             : status.phase === "failed"
               ? "danger"
+              : status.phase === "auth"
+                ? "warning"
               : status.phase === "pending"
                 ? "info"
                 : "neutral";
@@ -2028,6 +2133,7 @@ window.__ModuleLoader__.load({
             { className: "ske-item-main" },
             h("span", { className: "ske-mcp-name" }, server.serverName),
             h(Badge, { tone: "neutral" }, server.transport),
+            server.oauth !== undefined ? h(Badge, { tone: "neutral" }, "OAuth") : null,
             h(Badge, { tone }, t(`mcp.phase.${status.phase}`)),
             status.toolCount > 0 ? h(Badge, { tone: "info" }, t("mcp.toolCount", { count: status.toolCount })) : null,
           ),
@@ -2059,6 +2165,34 @@ window.__ModuleLoader__.load({
               },
               t("mcp.restart"),
             ),
+            server.oauth !== undefined && status.phase !== "pending"
+              ? h(
+                  ActionButton,
+                  {
+                    variant: "outline",
+                    disabled: pending === `mcpAuthorize:${server.id}` || server.enabled === false,
+                    onClick: (event) => {
+                      stopEvent(event);
+                      authorizeMcp(server);
+                    },
+                  },
+                  status.phase === "active" ? t("mcp.oauth.reauthorize") : t("mcp.oauth.connect"),
+                )
+              : null,
+            server.oauth !== undefined && status.phase === "active"
+              ? h(
+                  ActionButton,
+                  {
+                    variant: "outline",
+                    disabled: pending === `mcpSignOut:${server.id}`,
+                    onClick: (event) => {
+                      stopEvent(event);
+                      signOutMcp(server);
+                    },
+                  },
+                  t("mcp.oauth.signOut"),
+                )
+              : null,
             h(
               ActionButton,
               {
@@ -2085,6 +2219,8 @@ window.__ModuleLoader__.load({
             ? h("div", { className: "ske-mcp-error" }, status.error)
             : status.phase === "failed"
               ? h("div", { className: "ske-mcp-error" }, t("mcp.failedHint"))
+              : status.phase === "auth"
+                ? h("div", { className: "ske-mcp-hint" }, t("mcp.oauth.required"))
               : status.phase === "active" && status.toolCount === 0
                 ? h("div", { className: "ske-mcp-hint" }, t("mcp.noTools"))
                 : null,
