@@ -2237,7 +2237,7 @@ window.__ModuleLoader__.load({
             "span",
             { className: "ske-item-main" },
             h("span", { className: "ske-mcp-name" }, server.serverName),
-            h(Badge, { tone: "neutral" }, server.transport === "streamable-http" ? "HTTP" : server.transport),
+            h(Badge, { tone: "neutral" }, server.transport === "streamable-http" ? "http" : server.transport),
             h(Badge, { tone }, t(`mcp.phase.${status.phase}`)),
             status.toolCount > 0 ? h(Badge, { tone: "info" }, t("mcp.toolCount", { count: status.toolCount })) : null,
           ),

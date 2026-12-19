@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.13
+
+- `streamable-http` 的传输方式徽章从 `HTTP` 改为小写 `http`。
+
 ## 0.9.12
 
 - 删除按钮的实心红底改用 `#ffffff !important` 白字（不再用主题的 `label-primary-foreground` 变量，该变量在当前主题下是深色导致黑字）；`更多` 菜单里的红色删除项同样固定白字。
