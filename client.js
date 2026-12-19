@@ -2163,6 +2163,38 @@ window.__ModuleLoader__.load({
         );
       };
 
+      /** Actions that live behind the row's 更多 button (or inline when there is only one). */
+      const mcpSecondaryActions = (server) => {
+        const status = server.status ?? { phase: "stopped", toolCount: 0 };
+        const actions = [];
+        if (server.oauth !== undefined && status.phase !== "pending") {
+          actions.push({
+            key: "authorize",
+            label: status.phase === "active" ? t("mcp.oauth.reauthorize") : t("mcp.oauth.connect"),
+            disabled: pending === `mcpAuthorize:${server.id}` || server.enabled === false,
+            danger: false,
+            run: () => authorizeMcp(server),
+          });
+        }
+        if (server.oauth !== undefined && status.phase === "active") {
+          actions.push({
+            key: "signOut",
+            label: t("mcp.oauth.signOut"),
+            disabled: pending === `mcpSignOut:${server.id}`,
+            danger: false,
+            run: () => signOutMcp(server),
+          });
+        }
+        actions.push({
+          key: "remove",
+          label: t("presets.remove"),
+          disabled: pending === `mcpRemove:${server.id}`,
+          danger: true,
+          run: () => removeMcp(server),
+        });
+        return actions;
+      };
+
       const mcpRow = (server) => {
         const key = `mcp:${server.id}`;
         const status = server.status ?? { phase: "stopped", toolCount: 0 };
@@ -2183,8 +2215,7 @@ window.__ModuleLoader__.load({
             "span",
             { className: "ske-item-main" },
             h("span", { className: "ske-mcp-name" }, server.serverName),
-            h(Badge, { tone: "neutral" }, server.transport),
-            server.oauth !== undefined ? h(Badge, { tone: "neutral" }, "OAuth") : null,
+            h(Badge, { tone: "neutral" }, server.transport === "streamable-http" ? "HTTP" : server.transport),
             h(Badge, { tone }, t(`mcp.phase.${status.phase}`)),
             status.toolCount > 0 ? h(Badge, { tone: "info" }, t("mcp.toolCount", { count: status.toolCount })) : null,
           ),
@@ -2216,32 +2247,52 @@ window.__ModuleLoader__.load({
               },
               t("mcp.restart"),
             ),
-            h(
-              "button",
-              {
-                type: "button",
-                className:
-                  "ske-btn ske-more-trigger" +
-                  (mcpMenu !== null && mcpMenu.id === server.id ? " ske-more-trigger-open" : ""),
-                "data-ske-mcp-menu-trigger": "1",
-                "aria-haspopup": "menu",
-                "aria-expanded": mcpMenu !== null && mcpMenu.id === server.id ? "true" : "false",
-                onClick: (event) => {
-                  stopEvent(event);
-                  if (mcpMenu !== null && mcpMenu.id === server.id) {
-                    setMcpMenu(null);
-                    return;
-                  }
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setMcpMenu({
-                    id: server.id,
-                    top: Math.round(rect.bottom + 4),
-                    right: Math.max(8, Math.round(window.innerWidth - rect.right)),
-                  });
+            (() => {
+              const actions = mcpSecondaryActions(server);
+              if (actions.length === 1) {
+                const only = actions[0];
+                return h(
+                  ActionButton,
+                  {
+                    variant: "outline",
+                    danger: only.danger === true,
+                    disabled: only.disabled,
+                    onClick: (event) => {
+                      stopEvent(event);
+                      only.run();
+                    },
+                  },
+                  only.label,
+                );
+              }
+              if (actions.length === 0) return null;
+              return h(
+                "button",
+                {
+                  type: "button",
+                  className:
+                    "ske-btn ske-more-trigger" +
+                    (mcpMenu !== null && mcpMenu.id === server.id ? " ske-more-trigger-open" : ""),
+                  "data-ske-mcp-menu-trigger": "1",
+                  "aria-haspopup": "menu",
+                  "aria-expanded": mcpMenu !== null && mcpMenu.id === server.id ? "true" : "false",
+                  onClick: (event) => {
+                    stopEvent(event);
+                    if (mcpMenu !== null && mcpMenu.id === server.id) {
+                      setMcpMenu(null);
+                      return;
+                    }
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setMcpMenu({
+                      id: server.id,
+                      top: Math.round(rect.bottom + 4),
+                      right: Math.max(8, Math.round(window.innerWidth - rect.right)),
+                    });
+                  },
                 },
-              },
-              t("mcp.more"),
-            ),
+                t("mcp.more"),
+              );
+            })(),
           ),
         );
         const body = h(
@@ -2320,62 +2371,23 @@ window.__ModuleLoader__.load({
         if (mcpMenu === null) return null;
         const server = mcpServers.find((item) => item.id === mcpMenu.id);
         if (server === undefined) return null;
-        const status = server.status ?? { phase: "stopped", toolCount: 0 };
         const close = () => setMcpMenu(null);
-        const items = [];
-        if (server.oauth !== undefined && status.phase !== "pending") {
-          items.push(
-            h(
-              "button",
-              {
-                type: "button",
-                role: "menuitem",
-                className: "ske-more-item",
-                disabled: pending === `mcpAuthorize:${server.id}` || server.enabled === false,
-                onClick: (event) => {
-                  stopEvent(event);
-                  close();
-                  authorizeMcp(server);
-                },
-              },
-              status.phase === "active" ? t("mcp.oauth.reauthorize") : t("mcp.oauth.connect"),
-            ),
-          );
-        }
-        if (server.oauth !== undefined && status.phase === "active") {
-          items.push(
-            h(
-              "button",
-              {
-                type: "button",
-                role: "menuitem",
-                className: "ske-more-item",
-                disabled: pending === `mcpSignOut:${server.id}`,
-                onClick: (event) => {
-                  stopEvent(event);
-                  close();
-                  signOutMcp(server);
-                },
-              },
-              t("mcp.oauth.signOut"),
-            ),
-          );
-        }
-        items.push(
+        const items = mcpSecondaryActions(server).map((action) =>
           h(
             "button",
             {
+              key: action.key,
               type: "button",
               role: "menuitem",
-              className: "ske-more-item ske-more-item-danger",
-              disabled: pending === `mcpRemove:${server.id}`,
+              className: "ske-more-item" + (action.danger === true ? " ske-more-item-danger" : ""),
+              disabled: action.disabled,
               onClick: (event) => {
                 stopEvent(event);
                 close();
-                removeMcp(server);
+                action.run();
               },
             },
-            t("presets.remove"),
+            action.label,
           ),
         );
         return h(
