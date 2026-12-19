@@ -32,7 +32,7 @@
 - `wait` / `ensure` 的返回新增 `waitedMs`（真实阻塞毫秒数）；超时返回 `timedOut: true` 并附 `instruction`（停止等待、继续其他工作），无活动授权时返回 `instruction` 提示先走 `authorize` 确认流程。
 - 模型提示加强：`skills-ext` skill 明确「`wait` 是阻塞调用，结果里的 `waitedMs` 才是真实等待，未看到 `waitedMs` 不得声称等过 `timeoutMs`；持续等到 `wait` 返回 `active` 或 `timedOut: true`」。
 - `skills_ext_mcp` 工具的 `defineTool` 加上 `timeoutMs: 180000`，保证最大 120 秒的 `wait` 不会被工具执行超时提前打断。
-- 对应 `session-851cbc68…`：该会话（当时是 0.9.5）`wait` 在 `status.phase === "auth"` 时毫秒级返回，模型因此误判「已等 120 秒」；0.9.6 已让活跃授权尝试期间真正轮询，本次 0.9.7 把真实耗时与提示暴露给模型。
+- 对应一次排查：当时（0.9.5）`wait` 在 `status.phase === "auth"` 时毫秒级返回，模型因此误判「已等 120 秒」；0.9.6 已让活跃授权尝试期间真正轮询，本次 0.9.7 把真实耗时与提示暴露给模型。
 
 ## 0.9.6
 

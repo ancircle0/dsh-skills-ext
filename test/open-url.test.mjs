@@ -19,7 +19,7 @@ function check(label, condition) {
 }
 
 check("https URL is accepted", isHttpUrl("https://auth.example.com/authorize?x=1"));
-check("http loopback URL is accepted", isHttpUrl("http://127.0.0.1:57022/callback"));
+check("http loopback URL is accepted", isHttpUrl("http://127.0.0.1:12345/callback"));
 check("javascript: is rejected", !isHttpUrl("javascript:alert(1)"));
 check("file: is rejected", !isHttpUrl("file:///C:/Windows/win.ini"));
 check("non-string is rejected", !isHttpUrl(null));
