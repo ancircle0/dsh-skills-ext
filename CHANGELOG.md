@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.7
+
+- `wait` / `ensure` 的返回新增 `waitedMs`（真实阻塞毫秒数）；超时返回 `timedOut: true` 并附 `instruction`（停止等待、继续其他工作，不要用 computer-use 看浏览器），无活动授权时返回 `instruction` 提示先走 `authorize` 确认流程。
+- 模型提示加强：`skills-ext` skill 明确「`wait` 是阻塞调用，结果里的 `waitedMs` 才是真实等待，未看到 `waitedMs` 不得声称等过 `timeoutMs`；等待期间不要用 computer-use/CUA 或查看/操作浏览器窗口」。
+- `skills_ext_mcp` 工具的 `defineTool` 加上 `timeoutMs: 180000`，保证最大 120 秒的 `wait` 不会被工具执行超时提前打断。
+- 对应 `session-851cbc68…`：该会话（当时是 0.9.5）`wait` 在 `status.phase === "auth"` 时毫秒级返回，模型因此误判「已等 120 秒」并去调用 CUA 探查 Chrome；0.9.6 已让活跃授权尝试期间真正轮询，本次 0.9.7 把真实耗时与提示暴露给模型。
+
 ## 0.9.6
 
 - **OAuth 等浏览器回调**：`wait` / `ensure` 在授权 attempt 活跃（`authorization.phase` 为 `starting` / `waiting-browser` / `exchanging` / `committing`）时不再看到 `status.phase === "auth"` 就立刻返回，而是继续轮询直到连接 `active`、attempt 失败/消失或超时；`wait`/`ensure` 的 `timeoutMs` 默认从 10 秒改为 60 秒（上限 120 秒），超时返回 `timedOut: true`。
