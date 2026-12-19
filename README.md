@@ -39,7 +39,7 @@
   - **编辑 JSON**：直接编辑 `mcp.json` 原文（卡片标题旁显示文件路径），保存时接受 `mcpServers` 对象、`servers` 对象/数组与裸数组（按字段自动推断 transport，`disabled: true` 表示停用），便于从其他 agent 配置粘贴。服务器较多时以**折叠列表**呈现：默认折叠，每个服务器一行只显示 `serverName`（点击展开该条目的 JSON 文本），提供「全部折叠」「全部展开」与「纯文本」切换；展开后对该条目 JSON 的修改会即时写回总文本，解析失败时显示错误并禁用保存。
   - `serverName` 决定工具名前缀：改名等于改工具名，历史会话里的旧工具名不会自动迁移。
   - **模型能力（工具 / 技能）**：插件注册两个 Host 工具与一个运行时 skill，任何会话里的模型都能发现并使用——
-    - `skills_ext_mcp`：`list` / `add`（按 `name` + `server` 添加或替换，`server` 用 `mcpServers` 条目形状，支持 `oauth`）/ `remove` / `set_enabled` / `restart` / `authorize` / `sign_out` / `wait`（等连接完成或需要授权）/ `ensure`（必要时启用并等待连接，返回该服务器的 `mcp__<name>__*` 工具名）。这样模型在用户说「帮我装一个 xx MCP」时可以把服务器装进本插件，而不是去建 profile 连接器行。
+- `skills_ext_mcp`：`list` / `add`（按 `name` + `server` 添加或替换，`server` 用 `mcpServers` 条目形状，支持 `oauth`）/ `remove` / `set_enabled` / `restart` / `authorize`（启动 OAuth，返回 `authorizationUrl` 与下一步 `instruction`）/ `open_authorization`（在宿主默认浏览器打开当前待确认的授权 URL）/ `sign_out` / `wait`（等连接完成或需要授权）/ `ensure`（必要时启用并等待连接，返回该服务器的 `mcp__<name>__*` 工具名）。这样模型在用户说「帮我装一个 xx MCP」时可以把服务器装进本插件，而不是去建 profile 连接器行。OAuth 流程里模型拿到 URL 后要先调用 `ask_user_question` 让用户在选项里确认（例如「打开外部浏览器」/「暂不打开」），确认后才调用 `open_authorization`（服务端用 `explorer.exe` / `open` / `xdg-open` 打开）。
     - `skills_ext_skills`：`list` / `add_preset` / `remove_preset` / `link` / `unlink` / `link_preset` / `unlink_preset` / `set_scan_depth` / `refresh`。
     - 运行时 skill `skills-ext`：说明何时以及如何使用上述工具（含 OAuth 授权流程、按需 `ensure` 触发相关联的 MCP 再调用它的 `mcp__<name>__*` 工具）。
 
@@ -103,12 +103,14 @@
 | `lib/mcp.js` | 纯逻辑：`mcp.json` 读写、服务器校验、导入解析（`servers` / 数组 / `mcpServers`） |
 | `lib/mcp-runtime.js` | 把 `mcp.json` 的服务器经 `ctx.mcpManager.register` 并入 DSH MCP 管理器，负责注册/替换/重启/状态、OAuth 授权与退出 |
 | `lib/agent.js` | 模型能力：`skills_ext_mcp` / `skills_ext_skills` 工具与运行时 skill `skills-ext` |
+| `lib/open-url.js` | 用户确认后由 Host 打开外部浏览器（跨平台命令与 http(s) 校验） |
 | `client.js` | Web 端：设置页/侧边栏面板、技能与 MCP 两个视图、吐司、导航图标注入、Remote 客户端 |
 | `locale/*.json` | 插件在插件列表中的标题与描述（中/英） |
 | `test/core.test.mjs` | 核心逻辑测试（临时目录 + 真实链接创建/删除） |
 | `test/mcp.test.mjs` | MCP 列表测试（校验、导入三种形状、文件往返、坏文件容错） |
 | `test/i18n.test.mjs` | 文案守卫：中英键一致、Host 错误码必须本地化、字典外不得有中文字面量 |
 | `test/mcp-runtime.test.mjs` | MCP 运行时：工具清单、mcpManager 注册/替换/状态映射/授权委托 |
+| `test/open-url.test.mjs` | 外部浏览器打开：http(s) 校验与三平台命令 |
 | `test/asar-peek.mjs` | 开发辅助：直接从 DSH 的 `app.asar` 里读取并检索文件 |
 
 ## 开发

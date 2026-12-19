@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2
+
+- **模型侧授权确认**：`skills_ext_mcp` 新增 `open_authorization` 动作，在运行 DSH 的这台电脑上用默认浏览器打开服务器当前待确认的 `authorizationUrl`（Windows `explorer.exe` / macOS `open` / Linux `xdg-open`，仅接受 http(s) URL）。
+- `authorize` 的返回 `instruction` 与 `skills-ext` skill 文案现在要求：拿到 `authorizationUrl` 后先调用 `ask_user_question` 给用户选项（如「打开外部浏览器」/「暂不打开」）确认，用户同意后才调用 `open_authorization`，然后 `wait`；不再让模型直接把链接丢给用户。
+- 新增 `lib/open-url.js` 与 `test/open-url.test.mjs`（URL 校验 + 三平台命令）。
+
 ## 0.9.1
 
 - **OAuth 授权引导修复**：`startAuthorization` 的首次返回是 `phase: "starting"`，真正浏览器地址要等发现/动态注册完成（`phase: "waiting-browser"` 才带 `authorizationUrl`）。此前点「连接」拿不到 URL，既不会打开浏览器也没有提示。
