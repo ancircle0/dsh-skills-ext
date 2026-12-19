@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.4
+
+- `skills_ext_mcp` 的 `authorize` 现在拿到 `authorizationUrl` 后**直接调用浏览器命令打开它**（`open` 参数默认 `true`；`open: false` 仅返回 URL）。模型只需在调用前用 `ask_user_question` 让用户确认；不再需要 `authorize` → 再 `open_authorization` 两次调用。
+- `open_authorization` 保留给「重新打开已经存在的待确认授权页」：只读当前 `authorizationUrl` 并调用外部浏览器，不启动新的授权尝试。`authorize` 的 `instruction` 与 `skills-ext` skill 文案同步更新。
+
+## 0.9.3
+
+- Windows 外部浏览器打开改用更标准的 `rundll32.exe url.dll,FileProtocolHandler <url>`（与 `start` 相同的 Shell URL 处理器路径，不弹出多余的「文件资源管理器」窗口）；macOS `/usr/bin/open`、Linux `xdg-open` 不变。实测 `rundll32` 能调起默认 Chrome 并打开 URL，不产生 explorer 窗口。
+
 ## 0.9.2
 
 - **模型侧授权确认**：`skills_ext_mcp` 新增 `open_authorization` 动作，在运行 DSH 的这台电脑上用默认浏览器打开服务器当前待确认的 `authorizationUrl`（Windows `explorer.exe` / macOS `open` / Linux `xdg-open`，仅接受 http(s) URL）。

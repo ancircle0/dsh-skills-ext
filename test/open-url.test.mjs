@@ -25,7 +25,12 @@ check("file: is rejected", !isHttpUrl("file:///C:/Windows/win.ini"));
 check("non-string is rejected", !isHttpUrl(null));
 
 const win = openCommand("https://example.com/a?b=1", "win32");
-check("Windows uses explorer.exe with the URL as one argument", win.command === "explorer.exe" && win.args[0] === "https://example.com/a?b=1");
+check(
+  "Windows uses rundll32 FileProtocolHandler with the URL as one argument",
+  win.command === "rundll32.exe" &&
+    win.args[0] === "url.dll,FileProtocolHandler" &&
+    win.args[1] === "https://example.com/a?b=1",
+);
 check("macOS uses open", openCommand("https://example.com", "darwin").command === "open");
 check("Linux uses xdg-open", openCommand("https://example.com", "linux").command === "xdg-open");
 
