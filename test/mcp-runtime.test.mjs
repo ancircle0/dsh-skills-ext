@@ -188,6 +188,25 @@ check(
   authRuntime.status(oauthServer),
 );
 
+// The manager's live attempt view (including the browser URL) is exposed for the UI/tool poll.
+const urlManager = fakeManager();
+urlManager.list = () => [
+  {
+    name: "cf",
+    configured: false,
+    status: { state: "waiting-authorization", reason: "missing", lastError: "" },
+    authorization: { id: "attempt-9", phase: "waiting-browser", authorizationUrl: "https://auth.example/start" },
+  },
+];
+const urlRuntime = createMcpRuntime({ get: (name) => (name === "mcpManager" ? urlManager : undefined) });
+check(
+  "authorizationOf returns the manager's attempt view",
+  urlRuntime.authorizationOf("cf")?.id === "attempt-9" &&
+    urlRuntime.authorizationOf("cf")?.authorizationUrl === "https://auth.example/start",
+  urlRuntime.authorizationOf("cf"),
+);
+check("authorizationOf is undefined for an unknown server", urlRuntime.authorizationOf("nope") === undefined);
+
 // An unavailable manager reports unavailable and registers nothing.
 const noManager = createMcpRuntime({ get: () => undefined });
 await noManager.sync([oauthServer]);

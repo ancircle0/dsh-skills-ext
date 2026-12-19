@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1
+
+- **OAuth 授权引导修复**：`startAuthorization` 的首次返回是 `phase: "starting"`，真正浏览器地址要等发现/动态注册完成（`phase: "waiting-browser"` 才带 `authorizationUrl`）。此前点「连接」拿不到 URL，既不会打开浏览器也没有提示。
+  - Host `mcpAuthorize` 现在等待授权尝试发布 `authorizationUrl`（最多 15 秒）；快照的每个服务器额外带 `authorization`（管理器的 attempt view：`id` / `phase` / `authorizationUrl` / `lastError`）。
+  - 客户端：点「连接」后若拿到 URL 直接打开；未拿到时继续按 700ms 轮询尝试视图；一旦某个 attempt 出现 `authorizationUrl` 自动 `window.open` 一次（与官方连接器账号 UI 同一模式）；进入 `waiting-authorization` 且尚无尝试时弹一次提示「需要 OAuth 授权：点连接」；失败尝试的 `lastError` 显示在行内。
+  - 模型工具 `skills_ext_mcp`：`authorize` 返回 `attempt`（含 `authorizationUrl`）与 `instruction`，skill 文案改为把 URL 交给用户在浏览器打开，再 `wait`。
+
 ## 0.9.0
 
 - **MCP 并入 DSH 官方 MCP 管理器**：`lib/mcp-runtime.js` 不再自己 `ctx.plugin('@deepseek-ai/dsh-mcp-client')` 挂载，而是把 `mcp.json` 里每个启用的服务器通过 `ctx.mcpManager.register(name, entry)` 注册进 `dsh-mcp-manager`（与 profile 配置行合并、由管理器托管实例与状态）。`mcp.json` 仍是唯一配置来源；改动/启停/删除后按差异重新注册；禁用时不注册。状态改从 `mcpManager.list()` 读取（connected→运行中，waiting-authorization→需要授权等）。

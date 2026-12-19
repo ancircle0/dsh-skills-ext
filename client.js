@@ -377,10 +377,12 @@ window.__ModuleLoader__.load({
       "mcp.phase.failed": "失败",
       "mcp.phase.auth": "需要授权",
       "mcp.oauth.required": "需要 OAuth 授权：点「连接」并在浏览器中完成授权",
+      "mcp.oauth.neededPrompt": "MCP 服务器 {name} 需要 OAuth 授权：点它的「连接」按钮并在浏览器中完成授权",
       "mcp.oauth.connect": "连接",
       "mcp.oauth.reauthorize": "重新授权",
       "mcp.oauth.signOut": "退出登录",
       "mcp.oauth.started": "已打开浏览器授权页面，请在浏览器中完成授权后点「刷新」",
+      "mcp.oauth.starting": "正在启动 OAuth 授权，请稍候…",
       "mcp.oauth.signedOut": "已退出登录",
       "mcp.form.create": "新增 MCP 服务器",
       "mcp.form.edit": "编辑 {name}",
@@ -534,10 +536,12 @@ window.__ModuleLoader__.load({
       "mcp.phase.failed": "Failed",
       "mcp.phase.auth": "Authorization needed",
       "mcp.oauth.required": "OAuth authorization required: click Connect and finish signing in in the browser",
+      "mcp.oauth.neededPrompt": "MCP server {name} needs OAuth authorization: click its Connect button and finish signing in in the browser",
       "mcp.oauth.connect": "Connect",
       "mcp.oauth.reauthorize": "Reauthorize",
       "mcp.oauth.signOut": "Sign out",
       "mcp.oauth.started": "Authorization page opened — finish it in the browser, then click Refresh",
+      "mcp.oauth.starting": "Starting OAuth authorization…",
       "mcp.oauth.signedOut": "Signed out",
       "mcp.form.create": "Add an MCP server",
       "mcp.form.edit": "Edit {name}",
@@ -1485,13 +1489,23 @@ window.__ModuleLoader__.load({
             const attempt = readAnswer(await remote.mcpAuthorize({ id: server.id }));
             if (!alive.current) return;
             if (attempt && typeof attempt.authorizationUrl === "string" && attempt.authorizationUrl !== "") {
+              if (typeof attempt.id === "string") mcpOpenedAuthRef.current.add(attempt.id);
               try {
-                window.open(attempt.authorizationUrl, "_blank", "noopener");
+                window.open(attempt.authorizationUrl, "_blank", "noopener,noreferrer");
               } catch {
                 /* the message still tells the user to finish in the browser */
               }
+              setNotice({ kind: "ok", text: t("mcp.oauth.started") });
+            } else if (attempt && attempt.phase === "failed") {
+              setNotice({
+                kind: "error",
+                text: typeof attempt.lastError === "string" && attempt.lastError !== ""
+                  ? attempt.lastError
+                  : t("errors.mcp-authorize-failed"),
+              });
+            } else {
+              setNotice({ kind: "ok", text: t("mcp.oauth.starting") });
             }
-            setNotice({ kind: "ok", text: t("mcp.oauth.started") });
             refreshMcpSilently();
           } catch (error) {
             if (!alive.current) return;
@@ -2215,7 +2229,11 @@ window.__ModuleLoader__.load({
           server.headers
             ? h("div", { className: "ske-row-sub" }, t("mcp.headerKeys", { keys: Object.keys(server.headers).join(", ") }))
             : null,
-          status.error !== undefined
+          server.authorization !== undefined &&
+          server.authorization.phase === "failed" &&
+          typeof server.authorization.lastError === "string"
+            ? h("div", { className: "ske-mcp-error" }, server.authorization.lastError)
+          : status.error !== undefined
             ? h("div", { className: "ske-mcp-error" }, status.error)
             : status.phase === "failed"
               ? h("div", { className: "ske-mcp-error" }, t("mcp.failedHint"))
@@ -2342,26 +2360,69 @@ window.__ModuleLoader__.load({
 
       // A freshly mounted server reports `pending` until its connection settles, and
       // nothing emits an event when it does — the snapshot the mutation returned was
-      // taken the instant it mounted. Poll quietly while anything is pending, bounded
-      // so a server that never settles cannot poll forever.
+      // taken the instant it mounted. Poll quietly while anything is pending, or while
+      // an OAuth attempt is active (its view gains `authorizationUrl` a few network
+      // round-trips after `startAuthorization`). Bounded so a stuck server cannot poll
+      // forever.
+      const isActiveAuthorization = (server) =>
+        server.authorization !== undefined &&
+        typeof server.authorization.phase === "string" &&
+        ["starting", "waiting-browser", "exchanging", "committing"].includes(server.authorization.phase);
       const mcpPollRef = React.useRef(0);
       React.useEffect(() => {
         if (view !== "mcp") {
           mcpPollRef.current = 0;
           return undefined;
         }
-        const waiting = mcpServers.some((server) => (server.status?.phase ?? "stopped") === "pending");
+        const waiting = mcpServers.some(
+          (server) => (server.status?.phase ?? "stopped") === "pending" || isActiveAuthorization(server),
+        );
         if (!waiting) {
           mcpPollRef.current = 0;
           return undefined;
         }
-        if (mcpPollRef.current >= 20) return undefined;
+        const limit = mcpServers.some(isActiveAuthorization) ? 200 : 20;
+        if (mcpPollRef.current >= limit) return undefined;
         const timer = setTimeout(() => {
           mcpPollRef.current += 1;
           refreshMcpSilently();
         }, 700);
         return () => clearTimeout(timer);
       }, [view, mcpServers, refreshMcpSilently]);
+
+      // Open the authorization page once per attempt as soon as the manager
+      // publishes its URL — the same pattern the connector account UI uses.
+      const mcpOpenedAuthRef = React.useRef(new Set());
+      React.useEffect(() => {
+        if (view !== "mcp") return;
+        for (const server of mcpServers) {
+          const authz = server.authorization;
+          if (authz === null || typeof authz !== "object") continue;
+          const url = typeof authz.authorizationUrl === "string" ? authz.authorizationUrl : "";
+          const id = typeof authz.id === "string" ? authz.id : "";
+          if (url === "" || id === "" || mcpOpenedAuthRef.current.has(id)) continue;
+          mcpOpenedAuthRef.current.add(id);
+          try {
+            window.open(url, "_blank", "noopener,noreferrer");
+          } catch {
+            /* the notice below still points the user to the authorization page */
+          }
+          setNotice({ kind: "ok", text: t("mcp.oauth.started") });
+        }
+      }, [view, mcpServers]);
+
+      // A server sitting in `waiting-authorization` with no attempt yet gets one
+      // clear toast telling the user to press Connect; the row hint remains too.
+      const mcpAuthAlertRef = React.useRef(new Set());
+      React.useEffect(() => {
+        if (view !== "mcp") return;
+        for (const server of mcpServers) {
+          if ((server.status?.phase ?? "") !== "auth" || server.authorization !== undefined) continue;
+          if (mcpAuthAlertRef.current.has(server.id)) continue;
+          mcpAuthAlertRef.current.add(server.id);
+          setNotice({ kind: "error", text: t("mcp.oauth.neededPrompt", { name: server.serverName }) });
+        }
+      }, [view, mcpServers]);
 
       // One preset group: the summary is always visible, the skill list only when
       // the group is open. Both surfaces share the open set, and every group starts
