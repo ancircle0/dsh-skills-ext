@@ -363,6 +363,8 @@ window.__ModuleLoader__.load({
       "mcp.created": "已新增 {name}",
       "mcp.updated": "已更新 {name}",
       "mcp.removed": "已删除 {name}",
+      "mcp.removeConfirmTitle": "删除 MCP 服务器「{name}」？",
+      "mcp.removeConfirmBody": "会从 mcp.json 移除这条服务器配置，注销它的工具并关闭连接。",
       "mcp.toggled": "已保存 {name} 的启用状态",
       "mcp.restarted": "已重启 {name}",
       "mcp.rawSaved": "已保存 JSON",
@@ -523,6 +525,8 @@ window.__ModuleLoader__.load({
       "mcp.created": "Added {name}",
       "mcp.updated": "Updated {name}",
       "mcp.removed": "Removed {name}",
+      "mcp.removeConfirmTitle": "Delete MCP server \"{name}\"?",
+      "mcp.removeConfirmBody": "This removes the entry from mcp.json, unregisters its tools and closes the connection.",
       "mcp.toggled": "Saved the enabled state of {name}",
       "mcp.restarted": "Restarted {name}",
       "mcp.rawSaved": "JSON saved",
@@ -648,6 +652,8 @@ window.__ModuleLoader__.load({
 .ske-btn-primary{border-color:transparent;background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4a7dff));color:var(--dsw-alias-label-primary-foreground,#fff);}
 .ske-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary,#4a7dff));}
 .ske-btn-danger:hover:not(:disabled){border-color:var(--dsw-alias-state-error-primary,#d94a4a);color:var(--dsw-alias-state-error-primary,#d94a4a);}
+.ske-btn-danger-solid{border-color:transparent;background:var(--dsw-alias-state-error-primary,#d94a4a);color:var(--dsw-alias-label-primary-foreground,#ffffff);}
+.ske-btn-danger-solid:hover:not(:disabled){background:var(--dsw-alias-state-error-primary,#d94a4a);filter:brightness(.92);}
 .ske-list{display:flex;flex-direction:column;gap:2px;}
 .ske-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.16));}
 .ske-row+.ske-row{margin-top:2px;}
@@ -675,8 +681,13 @@ window.__ModuleLoader__.load({
 .ske-more-item:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.1));}
 .ske-more-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4a7dff);outline-offset:-2px;}
 .ske-more-item:disabled{opacity:.55;cursor:default;}
-.ske-more-item-danger{color:var(--dsw-alias-state-error-primary,#d94a4a);}
-.ske-more-item-danger:hover:not(:disabled){background:rgba(217,74,74,.08);}
+.ske-more-item-danger{color:#ffffff;background:var(--dsw-alias-state-error-primary,#d94a4a);}
+.ske-more-item-danger:hover:not(:disabled){background:var(--dsw-alias-state-error-primary,#d94a4a);filter:brightness(.92);}
+.ske-modal-overlay{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.38);}
+.ske-modal{box-sizing:border-box;width:min(380px,calc(100vw - 32px));padding:16px;border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.28));border-radius:12px;background:var(--dsw-alias-bg-overlay,var(--dsw-alias-bg-layer-2,#ffffff));color:var(--dsw-alias-label-primary,inherit);box-shadow:0 16px 48px rgba(0,0,0,.28);}
+.ske-modal-title{font-size:14px;font-weight:600;line-height:20px;word-break:break-word;}
+.ske-modal-body{margin-top:8px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,inherit);}
+.ske-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
 .ske-item-body{padding:0 0 6px 0;}
 .ske-mcp-name{font-weight:500;min-width:2.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ske-mcp-card{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.2));border-radius:10px;}
@@ -1012,6 +1023,8 @@ window.__ModuleLoader__.load({
       /** The one open "更多" menu of the MCP list: { id, top, right } in viewport coordinates. */
       const [mcpMenu, setMcpMenu] = React.useState(null);
       const mcpMenuRef = React.useRef(null);
+      /** The server whose delete confirmation dialog is open. */
+      const [mcpDeleteTarget, setMcpDeleteTarget] = React.useState(null);
       // Live elements of the pickable form fields, so a chosen path lands at the caret.
       const fieldRefs = React.useRef({});
       const [ownState, setOwnState] = React.useState(null);
@@ -1065,6 +1078,15 @@ window.__ModuleLoader__.load({
           window.removeEventListener("scroll", close, true);
         };
       }, [mcpMenu]);
+
+      React.useEffect(() => {
+        if (mcpDeleteTarget === null) return undefined;
+        const onKeyDown = (event) => {
+          if (event.key === "Escape") setMcpDeleteTarget(null);
+        };
+        document.addEventListener("keydown", onKeyDown, true);
+        return () => document.removeEventListener("keydown", onKeyDown, true);
+      }, [mcpDeleteTarget]);
 
       /** Turn any failure — envelope error, Error, string — into one message. */
       const describeFailure = React.useCallback(
@@ -2190,7 +2212,7 @@ window.__ModuleLoader__.load({
           label: t("presets.remove"),
           disabled: pending === `mcpRemove:${server.id}`,
           danger: true,
-          run: () => removeMcp(server),
+          run: () => setMcpDeleteTarget(server),
         });
         return actions;
       };
@@ -2251,11 +2273,25 @@ window.__ModuleLoader__.load({
               const actions = mcpSecondaryActions(server);
               if (actions.length === 1) {
                 const only = actions[0];
+                if (only.danger === true) {
+                  return h(
+                    "button",
+                    {
+                      type: "button",
+                      className: "ske-btn ske-btn-danger-solid",
+                      disabled: only.disabled,
+                      onClick: (event) => {
+                        stopEvent(event);
+                        only.run();
+                      },
+                    },
+                    only.label,
+                  );
+                }
                 return h(
                   ActionButton,
                   {
                     variant: "outline",
-                    danger: only.danger === true,
                     disabled: only.disabled,
                     onClick: (event) => {
                       stopEvent(event);
@@ -2402,6 +2438,61 @@ window.__ModuleLoader__.load({
         );
       };
 
+      /** Confirmation dialog shown before removing one MCP server. */
+      const mcpDeleteDialog = () => {
+        if (mcpDeleteTarget === null) return null;
+        const server = mcpDeleteTarget;
+        const close = () => setMcpDeleteTarget(null);
+        return h(
+          "div",
+          {
+            className: "ske-modal-overlay",
+            role: "presentation",
+            onMouseDown: (event) => {
+              if (event.target === event.currentTarget) close();
+            },
+          },
+          h(
+            "div",
+            {
+              className: "ske-modal",
+              role: "dialog",
+              "aria-modal": "true",
+              "aria-labelledby": "ske-mcp-delete-title",
+            },
+            h(
+              "div",
+              { className: "ske-modal-title", id: "ske-mcp-delete-title" },
+              t("mcp.removeConfirmTitle", { name: server.serverName }),
+            ),
+            h("div", { className: "ske-modal-body" }, t("mcp.removeConfirmBody")),
+            h(
+              "div",
+              { className: "ske-modal-actions" },
+              h(
+                "button",
+                { type: "button", className: "ske-btn", autoFocus: true, onClick: close },
+                t("mcp.cancel"),
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  className: "ske-btn ske-btn-danger-solid",
+                  disabled: pending === `mcpRemove:${server.id}`,
+                  onClick: (event) => {
+                    stopEvent(event);
+                    close();
+                    removeMcp(server);
+                  },
+                },
+                t("presets.remove"),
+              ),
+            ),
+          ),
+        );
+      };
+
       const mcpView = () =>
         h(
           "section",
@@ -2442,6 +2533,7 @@ window.__ModuleLoader__.load({
             ? h("div", { className: "ske-empty" }, t("mcp.empty"))
             : h("div", { className: "ske-items" }, mcpServers.map((server) => mcpRow(server))),
           mcpMenuDropdown(),
+          mcpDeleteDialog(),
         );
 
       const segment = HostSegmented
