@@ -379,7 +379,6 @@ window.__ModuleLoader__.load({
       "mcp.save": "保存",
       "mcp.cancel": "取消",
       "mcp.json.title": "手动编辑 JSON",
-        "mcp.json.hint": "使用通用 mcpServers 格式（服务器名作为 key；也兼容 servers 对象/数组与裸数组）；disabled: true 表示停用，transport 会按字段自动推断",
       "mcp.json.save": "保存 JSON",
       "mcp.json.plain": "纯文本",
       "mcp.json.fold": "折叠视图",
@@ -525,7 +524,6 @@ window.__ModuleLoader__.load({
       "mcp.save": "Save",
       "mcp.cancel": "Cancel",
       "mcp.json.title": "Edit JSON by hand",
-        "mcp.json.hint": "Uses the common mcpServers format (server name as the key; also accepts a servers object/array or a bare array); disabled: true stops a server, and the transport is inferred from the fields",
       "mcp.json.save": "Save JSON",
       "mcp.json.plain": "Plain text",
       "mcp.json.fold": "Folded view",
@@ -658,7 +656,6 @@ window.__ModuleLoader__.load({
 .ske-mcp-json-item-head{display:flex;align-items:center;gap:6px;width:100%;padding:6px 8px;border:none;background:transparent;color:var(--dsw-alias-label-primary,inherit);font:inherit;font-size:12px;line-height:18px;text-align:left;cursor:pointer;}
 .ske-mcp-json-item-head:hover{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.08));}
 .ske-mcp-json-item-name{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
-.ske-mcp-json-item-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary,inherit);}
 .ske-mcp-json-entry{display:block;width:calc(100% - 16px);margin:0 8px 8px;min-height:120px;}
 .ske-pick-field{display:flex;align-items:flex-start;gap:6px;min-width:0;}
 .ske-pick-field > *:first-child{flex:1;min-width:0;}
@@ -1583,30 +1580,6 @@ window.__ModuleLoader__.load({
         return null;
       };
 
-      /** One-line summary shown for a collapsed entry in the raw JSON view. */
-      const mcpEntrySummary = (entry) => {
-        if (entry === null || typeof entry !== "object") return "";
-        const parts = [];
-        const kind =
-          typeof entry.type === "string"
-            ? entry.type
-            : typeof entry.transport === "string"
-              ? entry.transport
-              : entry.url !== undefined
-                ? "http"
-                : entry.command !== undefined
-                  ? "stdio"
-                  : "";
-        if (kind !== "") parts.push(kind);
-        if (typeof entry.url === "string" && entry.url !== "") parts.push(entry.url);
-        else if (typeof entry.command === "string" && entry.command !== "") {
-          const args = Array.isArray(entry.args) ? entry.args : [];
-          parts.push([entry.command, ...args].join(" "));
-        }
-        if (entry.disabled === true || entry.enabled === false) parts.push(t("mcp.phase.stopped"));
-        return parts.join(" · ");
-      };
-
       const openMcpRaw = () => {
         if (remote === null || remote === undefined) return;
         setPending("mcpRawLoad");
@@ -1967,7 +1940,6 @@ window.__ModuleLoader__.load({
               h(ActionButton, { variant: "outline", onClick: () => setMcpText(null) }, t("mcp.cancel")),
             ),
           ),
-          h("div", { className: "ske-mcp-hint" }, t("mcp.json.hint")),
           serverMap === null || names.length === 0
             ? null
             : h(
@@ -1998,7 +1970,6 @@ window.__ModuleLoader__.load({
                   const draft = Object.prototype.hasOwnProperty.call(mcpEntryEdits, name)
                     ? mcpEntryEdits[name]
                     : JSON.stringify(entry, null, 2);
-                  const summary = mcpEntrySummary(entry);
                   return h(
                     "div",
                     { className: "ske-mcp-json-item", key: name },
@@ -2012,9 +1983,6 @@ window.__ModuleLoader__.load({
                       },
                       h("span", { className: "ske-advanced-caret", "aria-hidden": true }, expanded ? "▾" : "▸"),
                       h("span", { className: "ske-mcp-json-item-name" }, name),
-                      summary === ""
-                        ? null
-                        : h("span", { className: "ske-mcp-json-item-summary", title: summary }, summary),
                     ),
                     expanded
                       ? h("textarea", {
