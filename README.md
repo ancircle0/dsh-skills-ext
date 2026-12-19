@@ -35,39 +35,30 @@
   - **展开行**：列出该服务器当前注册的工具名与说明（自动去掉 `mcp__<serverName>__` 前缀，过长时列表内部滚动），并显示失败原因或「已连接但未注册工具」提示；环境变量与请求头只显示键名，不显示值。「编辑」按钮仍在摘要行，点它打开页面顶部的编辑卡片（不会改动展开状态）。
   - **状态自动更新**：有处于「连接中」的条目时每 700ms 静默重拉一次快照（不置忙、不弹提示，最多 20 次），所以编辑保存后不必手动点刷新；启动失败按 cordis `FiberState` 判定并给出排查提示。
   - **新增/编辑表单**：支持 stdio 与 streamable-http；命令、工作目录、参数、环境变量各占一行；「命令」行是**下拉 + 输入**：下拉在左，列出 `$DSH_HOME/dsh-runtimes/<payload>/dependencies` 下已解包的运行时（Node / Python / PNPM，带版本号），选中后输入框变为**不可编辑**样式，显示 **`$DSH_HOME/...` 形式的路径**（悬停看完整路径，不会误以为写死了本机路径）；下拉末尾的「自定义」会清空输入框并恢复编辑，「选择目录」按钮也只在自定义时出现。存进 `mcp.json` 的始终是**运行时名称**（`node` / `python` / `pnpm`）或手输内容——名称在挂载时才展开成本机实际路径，所以配置拷到别的设备仍然有效（PNPM 是脚本，挂载时自动变成 `node pnpm.cjs`，且会把 payload 的 `node/bin`、`pnpm/bin`、`python` 前置到子进程 `PATH`）。「命令 / 工作目录 / 参数」旁另有「选择目录」按钮（复用宿主原生目录选择器，把路径插入光标处，含空格自动加引号）；`保存 / 取消` 位于卡片标题行，长表单无需滚到底。备注字段可填写并保存，但不在列表里显示。
-  - **编辑 JSON**：直接编辑 `mcp.json` 原文（卡片标题旁显示文件路径），保存时接受 `servers` 数组、裸数组、`mcpServers` 对象三种形状（后两者按字段自动推断 transport），便于从其他 agent 配置粘贴。
+  - **编辑 JSON**：直接编辑 `mcp.json` 原文（卡片标题旁显示文件路径），保存时接受 `mcpServers` 对象、`servers` 对象/数组与裸数组（按字段自动推断 transport，`disabled: true` 表示停用），便于从其他 agent 配置粘贴。
   - `serverName` 决定工具名前缀：改名等于改工具名，历史会话里的旧工具名不会自动迁移。
 
-  `mcp.json` 的形状（`id` 只用于本插件，`serverName` 决定工具前缀）：
+  `mcp.json` 使用常见的 `mcpServers` 格式：服务器名作为 key（也就是决定工具前缀的 `serverName`），标准字段 `command` / `args` / `env` / `cwd`（stdio）或 `type: "http"` + `url` / `headers`（远程）；`disabled: true` 表示停用。可直接与 Claude Desktop / Cursor / Claude Code / Cline 等客户端的配置互相复制。
 
   ```json
   {
-    "version": 1,
-    "servers": [
-      {
-        "id": "example",
-        "serverName": "example",
-        "transport": "stdio",
-        "enabled": true,
+    "mcpServers": {
+      "example": {
         "command": "node",
         "args": ["path/to/server/index.js"],
         "cwd": "path/to/server",
-        "env": { "TOKEN": "..." },
-        "failOnStartupError": true
+        "env": { "TOKEN": "..." }
       },
-      {
-        "id": "remote",
-        "serverName": "remote",
-        "transport": "streamable-http",
-        "enabled": true,
+      "remote": {
+        "type": "http",
         "url": "http://127.0.0.1:3000/mcp",
         "headers": { "Authorization": "Bearer ..." }
       }
-    ]
+    }
   }
   ```
 
-  注意 `command` 只放可执行文件（`node` / `npx`），脚本路径与 `--参数` 一律放进 `args`。
+  注意 `command` 只放可执行文件（`node` / `npx`），脚本路径与 `--参数` 一律放进 `args`。读取时也兼容旧版 `{ "version": 1, "servers": [...] }`、裸数组和 VS Code 的 `servers` 映射；`type` 支持 `stdio` / `http` / `streamable-http` / `streamableHttp`（不支持 `sse`），省略时按字段推断。插件自己的可选字段（`note`、`toolCallTimeoutMs`、`maxInstructionBytes`、`failOnStartupError`、`reconnect`）只在有值时写出。
 
 ## 路径
 

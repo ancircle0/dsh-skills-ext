@@ -2,7 +2,7 @@
  * Tests for the pure MCP list modules (`lib/mcp.js`).
  * Run: node test/mcp.test.mjs
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -16,6 +16,7 @@ import {
   removeServer,
   replaceServer,
   serverToolPrefix,
+  toMcpDocument,
   writeMcpConfig,
 } from "../lib/mcp.js";
 
@@ -118,6 +119,77 @@ check(
 check("import broken json fails", parseImportText("{ nope").ok === false);
 check("import wrong shape fails", parseImportText(JSON.stringify({ hello: 1 })).ok === false);
 
+// --- standard mcpServers format ---------------------------------------------
+const standardText = JSON.stringify({
+  mcpServers: {
+    mobaxterm: { command: "node", args: ["server.js"], cwd: "C:\\work", disabled: true },
+    remote: { type: "http", url: "https://example.com/mcp", headers: { Authorization: "Bearer x" } },
+  },
+});
+const standard = parseImportText(standardText);
+check(
+  "standard mcpServers map accepted",
+  standard.ok === true && standard.value.servers.length === 2,
+  standard,
+);
+const moba = standard.ok ? standard.value.servers.find((server) => server.serverName === "mobaxterm") : undefined;
+const remote = standard.ok ? standard.value.servers.find((server) => server.serverName === "remote") : undefined;
+check("map key becomes serverName", moba !== undefined && moba.id === "mobaxterm", moba);
+check("stdio needs no type", moba !== undefined && moba.transport === "stdio" && moba.cwd === "C:\\work", moba);
+check("disabled: true becomes enabled: false", moba !== undefined && moba.enabled === false, moba);
+check(
+  "type: http maps to streamable-http",
+  remote !== undefined && remote.transport === "streamable-http" && remote.headers.Authorization === "Bearer x",
+  remote,
+);
+
+check("explicit type: stdio accepted", normalizeServer({ serverName: "a", type: "stdio", command: "node" }).ok === true);
+check(
+  "type: streamableHttp accepted",
+  normalizeServer({ serverName: "a", type: "streamableHttp", url: "https://x.example/mcp" }).ok === true,
+);
+check("type: sse rejected", normalizeServer({ serverName: "a", type: "sse", url: "https://x.example/sse" }).ok === false);
+check(
+  "httpUrl alias accepted",
+  normalizeServer({ serverName: "a", httpUrl: "https://x.example/mcp" }).value?.transport === "streamable-http",
+);
+
+const vscode = parseImportText(
+  JSON.stringify({ servers: { demo: { type: "stdio", command: "node", args: ["x.js"] } } }),
+);
+check(
+  "VS Code servers map accepted",
+  vscode.ok === true && vscode.value.servers.length === 1 && vscode.value.servers[0].serverName === "demo",
+  vscode,
+);
+const cline = parseImportText(JSON.stringify({ mcpServers: { a: { command: "node", disabled: false } } }));
+check("disabled: false keeps enabled", cline.ok === true && cline.value.servers[0].enabled === true, cline);
+
+const doc = standard.ok ? toMcpDocument(standard.value.servers) : { mcpServers: {} };
+check(
+  "writes mcpServers map keyed by serverName",
+  doc.mcpServers.mobaxterm !== undefined &&
+    doc.mcpServers.remote !== undefined &&
+    doc.mcpServers.mobaxterm.serverName === undefined &&
+    doc.mcpServers.mobaxterm.id === undefined,
+  doc,
+);
+check(
+  "writes disabled: true only for disabled servers",
+  doc.mcpServers.mobaxterm?.disabled === true && doc.mcpServers.remote?.disabled === undefined,
+  doc,
+);
+check(
+  "writes type: http for remote entries",
+  doc.mcpServers.remote?.type === "http" && doc.mcpServers.remote?.url === "https://example.com/mcp",
+  doc,
+);
+check(
+  "writes no transport field for stdio entries",
+  doc.mcpServers.mobaxterm?.transport === undefined && doc.mcpServers.mobaxterm?.command === "node",
+  doc,
+);
+
 // --- file round trip --------------------------------------------------------
 const dir = mkdtempSync(join(tmpdir(), "dsh-mcp-"));
 const file = join(dir, "mcp.json");
@@ -126,14 +198,40 @@ try {
   const written = writeMcpConfig(file, second.value.servers);
   check("write ok", written.ok === true, written);
   const reread = readMcpConfig(file);
-  check("round trip keeps both", reread.servers.length === 2 && reread.version === 1, reread);
+  check("round trip keeps both", reread.servers.length === 2, reread);
   check("round trip keeps env", reread.servers[0].env.A === "1", reread.servers[0]);
+  const onDisk = JSON.parse(readFileSync(file, "utf8"));
+  check(
+    "on disk uses the mcpServers map",
+    onDisk.mcpServers !== undefined &&
+      onDisk.mcpServers.probe !== undefined &&
+      onDisk.mcpServers.other !== undefined &&
+      onDisk.version === undefined &&
+      onDisk.servers === undefined,
+    onDisk,
+  );
+  check(
+    "written text has no id/serverName fields",
+    !written.value.text.includes('"id"') && !written.value.text.includes('"serverName"'),
+    written.value.text,
+  );
   writeFileSync(file, "{ broken", "utf8");
   check("broken file reads empty", readMcpConfig(file).servers.length === 0);
   check(
     "document shape tolerant",
     normalizeDocument({ servers: [stdio] }).servers.length === 1 &&
-      normalizeDocument([stdio]).servers.length === 1,
+      normalizeDocument([stdio]).servers.length === 1 &&
+      normalizeDocument({ mcpServers: { probe: stdio } }).servers.length === 1 &&
+      normalizeDocument({ servers: { probe: stdio } }).servers.length === 1,
+  );
+  writeFileSync(file, JSON.stringify({ mcpServers: { probe: { command: "node", disabled: true } } }), "utf8");
+  const fromStandard = readMcpConfig(file);
+  check(
+    "reads the standard mcpServers file with disabled",
+    fromStandard.servers.length === 1 &&
+      fromStandard.servers[0].serverName === "probe" &&
+      fromStandard.servers[0].enabled === false,
+    fromStandard,
   );
 } finally {
   rmSync(dir, { recursive: true, force: true });

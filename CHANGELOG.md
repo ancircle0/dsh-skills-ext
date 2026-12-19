@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- **`mcp.json` 改用常见客户端的 `mcpServers` 格式**：服务器名作为 key，不再有 `version` 外壳和 `servers` 数组，也不再写出 `id` / `serverName` / `transport`；stdio 条目直接是 `command` / `args` / `env` / `cwd`，远程条目是 `type: "http"` + `url` / `headers`，停用写 `disabled: true`。可直接与 Claude Desktop / Cursor / Claude Code / Cline 等客户端互相复制。
+- **读取兼容与别名**：继续读取旧版 `{ version: 1, servers: [...] }`、裸数组、`mcpServers` 对象和 VS Code 的 `servers` 映射（名→配置）；`type` 识别 `stdio` / `http` / `streamable-http` / `streamableHttp`（`streamable_http`）、`httpUrl` 与 `disabled`；不支持 `sse`（DSH 的 mcp-client 没有 SSE 传输），会给出 `mcp-invalid-transport` 而不是当成 HTTP 去连。
+- 插件私有可选字段 `note` / `toolCallTimeoutMs` / `maxInstructionBytes` / `failOnStartupError` / `reconnect` 仅在有值时写入条目；旧格式文件在下一次通过界面保存/编辑时自动写成新格式。
+- 测试新增标准格式读写、`disabled` 映射、`type` 别名、VS Code `servers` 映射与旧格式往返；`mcpRaw` 的空白默认文本改为 `{ "mcpServers": {} }`。
+
 ## 0.6.0
 
 - **适配 DSH 0.3.0-rc.2**：
