@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6
+
+- **OAuth 等浏览器回调**：`wait` / `ensure` 在授权 attempt 活跃（`authorization.phase` 为 `starting` / `waiting-browser` / `exchanging` / `committing`）时不再看到 `status.phase === "auth"` 就立刻返回，而是继续轮询直到连接 `active`、attempt 失败/消失或超时；`wait`/`ensure` 的 `timeoutMs` 默认从 10 秒改为 60 秒（上限 120 秒），超时返回 `timedOut: true`。
+- `authorize`（以及 `open_authorization`）的 `instruction` 与 `skills-ext` skill 文案提示模型：浏览器打开后调用 `wait`（`timeoutMs: 60000`）等浏览器回调；60 秒无回调就停止等待、继续其他工作或稍后重试，不要死循环轮询。
+
 ## 0.9.5
 
 - Windows 外部浏览器改用 cmd 文档化的内建命令 `cmd.exe /d /c start "" "<url>"`（空标题 + 带引号的 URL，`windowsVerbatimArguments` 防止 Node 二次转义）；不再依赖 `rundll32 url.dll,FileProtocolHandler`。实测带 `%E4%B8%AD`、`&`、`%20` 的 URL 能原样打开，且不产生新的资源管理器窗口。macOS `open` / Linux `xdg-open` 不变。
