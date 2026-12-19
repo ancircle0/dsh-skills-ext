@@ -359,6 +359,7 @@ window.__ModuleLoader__.load({
       "mcp.disable": "停用",
       "mcp.edit": "编辑",
       "mcp.restart": "重启",
+      "mcp.more": "更多",
       "mcp.created": "已新增 {name}",
       "mcp.updated": "已更新 {name}",
       "mcp.removed": "已删除 {name}",
@@ -518,6 +519,7 @@ window.__ModuleLoader__.load({
       "mcp.disable": "Disable",
       "mcp.edit": "Edit",
       "mcp.restart": "Restart",
+      "mcp.more": "More",
       "mcp.created": "Added {name}",
       "mcp.updated": "Updated {name}",
       "mcp.removed": "Removed {name}",
@@ -667,8 +669,16 @@ window.__ModuleLoader__.load({
 .ske-item-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden;}
 .ske-item-path{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
 .ske-item-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;}
+.ske-more-trigger-open{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.1));}
+.ske-more-menu{position:fixed;z-index:1400;min-width:140px;max-width:220px;padding:4px;border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.28));border-radius:10px;background:var(--dsw-alias-bg-overlay,var(--dsw-alias-bg-layer-2,#ffffff));box-shadow:0 12px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:2px;}
+.ske-more-item{display:flex;align-items:center;width:100%;box-sizing:border-box;padding:6px 10px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary,inherit);font:inherit;font-size:12px;line-height:18px;text-align:left;white-space:nowrap;cursor:pointer;}
+.ske-more-item:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.1));}
+.ske-more-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4a7dff);outline-offset:-2px;}
+.ske-more-item:disabled{opacity:.55;cursor:default;}
+.ske-more-item-danger{color:var(--dsw-alias-state-error-primary,#d94a4a);}
+.ske-more-item-danger:hover:not(:disabled){background:rgba(217,74,74,.08);}
 .ske-item-body{padding:0 0 6px 0;}
-.ske-mcp-name{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ske-mcp-name{font-weight:500;min-width:2.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ske-mcp-card{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.2));border-radius:10px;}
 .ske-mcp-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .ske-mcp-card-title{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:13px;font-weight:500;}
@@ -999,6 +1009,9 @@ window.__ModuleLoader__.load({
       const [mcpFolded, setMcpFolded] = React.useState(() => new Set());
       const [mcpEntryEdits, setMcpEntryEdits] = React.useState({});
       const [mcpRawPlain, setMcpRawPlain] = React.useState(false);
+      /** The one open "更多" menu of the MCP list: { id, top, right } in viewport coordinates. */
+      const [mcpMenu, setMcpMenu] = React.useState(null);
+      const mcpMenuRef = React.useRef(null);
       // Live elements of the pickable form fields, so a chosen path lands at the caret.
       const fieldRefs = React.useRef({});
       const [ownState, setOwnState] = React.useState(null);
@@ -1028,6 +1041,30 @@ window.__ModuleLoader__.load({
           alive.current = false;
         };
       }, []);
+
+      React.useEffect(() => {
+        if (mcpMenu === null) return undefined;
+        const close = () => setMcpMenu(null);
+        const onPointerDown = (event) => {
+          const target = event.target;
+          if (mcpMenuRef.current !== null && target instanceof Element && mcpMenuRef.current.contains(target)) return;
+          if (target instanceof Element && target.closest("[data-ske-mcp-menu-trigger]") !== null) return;
+          close();
+        };
+        const onKeyDown = (event) => {
+          if (event.key === "Escape") close();
+        };
+        document.addEventListener("mousedown", onPointerDown, true);
+        document.addEventListener("keydown", onKeyDown, true);
+        window.addEventListener("resize", close);
+        window.addEventListener("scroll", close, true);
+        return () => {
+          document.removeEventListener("mousedown", onPointerDown, true);
+          document.removeEventListener("keydown", onKeyDown, true);
+          window.removeEventListener("resize", close);
+          window.removeEventListener("scroll", close, true);
+        };
+      }, [mcpMenu]);
 
       /** Turn any failure — envelope error, Error, string — into one message. */
       const describeFailure = React.useCallback(
@@ -2179,46 +2216,31 @@ window.__ModuleLoader__.load({
               },
               t("mcp.restart"),
             ),
-            server.oauth !== undefined && status.phase !== "pending"
-              ? h(
-                  ActionButton,
-                  {
-                    variant: "outline",
-                    disabled: pending === `mcpAuthorize:${server.id}` || server.enabled === false,
-                    onClick: (event) => {
-                      stopEvent(event);
-                      authorizeMcp(server);
-                    },
-                  },
-                  status.phase === "active" ? t("mcp.oauth.reauthorize") : t("mcp.oauth.connect"),
-                )
-              : null,
-            server.oauth !== undefined && status.phase === "active"
-              ? h(
-                  ActionButton,
-                  {
-                    variant: "outline",
-                    disabled: pending === `mcpSignOut:${server.id}`,
-                    onClick: (event) => {
-                      stopEvent(event);
-                      signOutMcp(server);
-                    },
-                  },
-                  t("mcp.oauth.signOut"),
-                )
-              : null,
             h(
-              ActionButton,
+              "button",
               {
-                variant: "outline",
-                danger: true,
-                disabled: pending === `mcpRemove:${server.id}`,
+                type: "button",
+                className:
+                  "ske-btn ske-more-trigger" +
+                  (mcpMenu !== null && mcpMenu.id === server.id ? " ske-more-trigger-open" : ""),
+                "data-ske-mcp-menu-trigger": "1",
+                "aria-haspopup": "menu",
+                "aria-expanded": mcpMenu !== null && mcpMenu.id === server.id ? "true" : "false",
                 onClick: (event) => {
                   stopEvent(event);
-                  removeMcp(server);
+                  if (mcpMenu !== null && mcpMenu.id === server.id) {
+                    setMcpMenu(null);
+                    return;
+                  }
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  setMcpMenu({
+                    id: server.id,
+                    top: Math.round(rect.bottom + 4),
+                    right: Math.max(8, Math.round(window.innerWidth - rect.right)),
+                  });
                 },
               },
-              t("presets.remove"),
+              t("mcp.more"),
             ),
           ),
         );
@@ -2293,6 +2315,81 @@ window.__ModuleLoader__.load({
         );
       };
 
+      /** The fixed-position dropdown behind each row's "更多" button. */
+      const mcpMenuDropdown = () => {
+        if (mcpMenu === null) return null;
+        const server = mcpServers.find((item) => item.id === mcpMenu.id);
+        if (server === undefined) return null;
+        const status = server.status ?? { phase: "stopped", toolCount: 0 };
+        const close = () => setMcpMenu(null);
+        const items = [];
+        if (server.oauth !== undefined && status.phase !== "pending") {
+          items.push(
+            h(
+              "button",
+              {
+                type: "button",
+                role: "menuitem",
+                className: "ske-more-item",
+                disabled: pending === `mcpAuthorize:${server.id}` || server.enabled === false,
+                onClick: (event) => {
+                  stopEvent(event);
+                  close();
+                  authorizeMcp(server);
+                },
+              },
+              status.phase === "active" ? t("mcp.oauth.reauthorize") : t("mcp.oauth.connect"),
+            ),
+          );
+        }
+        if (server.oauth !== undefined && status.phase === "active") {
+          items.push(
+            h(
+              "button",
+              {
+                type: "button",
+                role: "menuitem",
+                className: "ske-more-item",
+                disabled: pending === `mcpSignOut:${server.id}`,
+                onClick: (event) => {
+                  stopEvent(event);
+                  close();
+                  signOutMcp(server);
+                },
+              },
+              t("mcp.oauth.signOut"),
+            ),
+          );
+        }
+        items.push(
+          h(
+            "button",
+            {
+              type: "button",
+              role: "menuitem",
+              className: "ske-more-item ske-more-item-danger",
+              disabled: pending === `mcpRemove:${server.id}`,
+              onClick: (event) => {
+                stopEvent(event);
+                close();
+                removeMcp(server);
+              },
+            },
+            t("presets.remove"),
+          ),
+        );
+        return h(
+          "div",
+          {
+            className: "ske-more-menu",
+            role: "menu",
+            ref: mcpMenuRef,
+            style: { top: mcpMenu.top, right: mcpMenu.right },
+          },
+          items,
+        );
+      };
+
       const mcpView = () =>
         h(
           "section",
@@ -2332,6 +2429,7 @@ window.__ModuleLoader__.load({
           mcpServers.length === 0
             ? h("div", { className: "ske-empty" }, t("mcp.empty"))
             : h("div", { className: "ske-items" }, mcpServers.map((server) => mcpRow(server))),
+          mcpMenuDropdown(),
         );
 
       const segment = HostSegmented
