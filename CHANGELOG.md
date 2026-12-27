@@ -2,7 +2,7 @@
 
 ## 0.9.14
 
-- 适配 DSH `0.4.0-rc.1`：`engines.dsh` 增加 `^0.4.0-rc.1`（保留 `^0.3.0-rc.4`），`peerDependencies` 同步补齐 `^0.4.0-rc.1` 范围。核对 `0.3.0-rc.4` 到 `0.4.0-rc.1` 的升级指南，本插件用到的 `ctx.mcpManager`、`ctx.tools`/`defineTool`、`ctx.skills.register`、`ctx.remote`、`ctx.slots` 与 client primitives 接口未见改名或移除。
+- 适配 DSH `0.4.0-rc.1`：`engines.dsh` 改为 `>=0.3.0-rc.4 <1.0.0`（覆盖 `0.3.0-rc.4` 起所有 0.x 预发布与正式版，避免每次 DSH 升小版本都要重发），`peerDependencies` 同步补上 `^0.4.0-rc.1` 范围。核对 `0.3.0-rc.4` 到 `0.4.0-rc.1` 的升级指南，本插件用到的 `ctx.mcpManager`、`ctx.tools`/`defineTool`、`ctx.skills.register`、`ctx.remote`、`ctx.slots` 与 client primitives 接口未见改名或移除。
 
 ## 0.9.13
 
