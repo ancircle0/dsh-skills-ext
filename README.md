@@ -89,7 +89,7 @@
 ## 兼容性
 
 - 需要目标 DSH 版本提供 `settings.section`、`sidebar.panellist`、`main`、`shell.overlay` 插槽、`ctx.remote` 与 `ctx.mcpManager`（当前验证运行时为 `0.4.0-rc.1`）。
-- 兼容性由 `engines.dsh` 声明：`>=0.3.0-rc.4 <1.0.0`（覆盖 `0.3.0-rc.4` 起的所有 0.x 预发布与正式版，包括 `0.4.0-rc.1`）。
+- 兼容性由 `engines.dsh` 声明：`>=0.3.0-rc.4`（不设上界，覆盖 `0.3.0-rc.4` 起的所有预发布与正式版，包括 `0.4.0-rc.1` 与 `1.0.0`）。
 - **宿主依赖以 `peerDependencies` 声明**，由 DSH 运行时提供，插件不自带副本：`@deepseek-ai/cordis`、`@deepseek-ai/dsh-typert-protocol`（Host 侧服务与 Remote 标记）、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-store`（客户端控件与状态）、`@deepseek-ai/dsh-mcp-client`、`@deepseek-ai/dsh-mcp-manager`（MCP 服务器桥与管理器，缺失时页面会提示不可用）、`@deepseek-ai/dsh-tools`（注册模型工具）。
 - 客户端拿不到某个网格件时（老宿主），相应位置退回等价的最小实现，不会抛错或白屏；设置导航图标是 best-effort DOM 增强，失败保留默认齿轮。
 
