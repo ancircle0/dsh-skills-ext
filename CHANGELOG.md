@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.14
+
+- 适配 DSH `0.4.0-rc.1`：`engines.dsh` 增加 `^0.4.0-rc.1`（保留 `^0.3.0-rc.4`），`peerDependencies` 同步补齐 `^0.4.0-rc.1` 范围。核对 `0.3.0-rc.4` 到 `0.4.0-rc.1` 的升级指南，本插件用到的 `ctx.mcpManager`、`ctx.tools`/`defineTool`、`ctx.skills.register`、`ctx.remote`、`ctx.slots` 与 client primitives 接口未见改名或移除。
+
 ## 0.9.13
 
 - `streamable-http` 的传输方式徽章从 `HTTP` 改为小写 `http`。

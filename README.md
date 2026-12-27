@@ -80,7 +80,7 @@
 
 1. 侧边栏打开「**插件**」页；
 2. 点「**添加插件**」→「**安装第三方插件**」；
-3. 在「包名或地址」里填 `@ancircle0/dsh-skills-ext`（需要固定版本时填 `@ancircle0/dsh-skills-ext@0.9.0`），点「**安装**」。
+3. 在「包名或地址」里填 `@ancircle0/dsh-skills-ext`（需要固定版本时填 `@ancircle0/dsh-skills-ext@0.9.14`），点「**安装**」。
 
 安装后插件立即生效（安装即启用）。升级时在插件页卸载，再按上面步骤安装新版本。
 
@@ -88,8 +88,8 @@
 
 ## 兼容性
 
-- 需要目标 DSH 版本提供 `settings.section`、`sidebar.panellist`、`main`、`shell.overlay` 插槽、`ctx.remote` 与 `ctx.mcpManager`（当前验证运行时为 `0.3.0-rc.4`）。
-- 兼容性由 `engines.dsh` 声明：`^0.3.0-rc.4`。
+- 需要目标 DSH 版本提供 `settings.section`、`sidebar.panellist`、`main`、`shell.overlay` 插槽、`ctx.remote` 与 `ctx.mcpManager`（当前验证运行时为 `0.4.0-rc.1`）。
+- 兼容性由 `engines.dsh` 声明：`^0.3.0-rc.4 || ^0.4.0-rc.1`。
 - **宿主依赖以 `peerDependencies` 声明**，由 DSH 运行时提供，插件不自带副本：`@deepseek-ai/cordis`、`@deepseek-ai/dsh-typert-protocol`（Host 侧服务与 Remote 标记）、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-store`（客户端控件与状态）、`@deepseek-ai/dsh-mcp-client`、`@deepseek-ai/dsh-mcp-manager`（MCP 服务器桥与管理器，缺失时页面会提示不可用）、`@deepseek-ai/dsh-tools`（注册模型工具）。
 - 客户端拿不到某个网格件时（老宿主），相应位置退回等价的最小实现，不会抛错或白屏；设置导航图标是 best-effort DOM 增强，失败保留默认齿轮。
 
